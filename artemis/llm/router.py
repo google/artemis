@@ -20,6 +20,7 @@ Anthropic, OpenRouter, and local Ollama/vLLM endpoints.
 """
 
 from enum import StrEnum
+from functools import cached_property
 import hashlib
 import os
 from typing import Any
@@ -89,8 +90,11 @@ class ModelEndpoint(BaseModel):
 
     provider: ModelProvider = Field(default=ModelProvider.GOOGLE, description="Model provider")
     model_name: str = Field(default="gemini-2.5-flash", description="Model name identifier")
-    api_key: str | None = Field(default=None, description="API Key or secret")
+    api_key: str | None = Field(
+        default=None, repr=False, exclude=True, description="API Key or secret"
+    )
     api_base: str | None = Field(default=None, description="Custom API endpoint base URL")
+    context_window: int | None = None
     temperature: float = Field(default=0.0, description="Sampling temperature")
     max_tokens: int | None = Field(default=None, description="Maximum completion tokens")
     timeout_seconds: float = Field(default=60.0, description="Request timeout in seconds")
@@ -129,6 +133,7 @@ class ModelEndpoint(BaseModel):
             self.reasoning_effort,
             self.enable_grounding,
             self.api_base,
+            self.context_window,
             api_key_digest,
         )
 
@@ -195,6 +200,71 @@ def _patch_langchain_google_genai():
         logger.warning(f"Could not patch ChatGoogleGenerativeAI._process_tool_config: {e}")
 
 
+def _platform_chat_model(endpoint: ModelEndpoint) -> BaseChatModel:
+    """Use exactly the endpoint and credentials selected for this run."""
+    import httpx
+
+    key = endpoint.api_key
+    anthropic_schema = endpoint.provider == ModelProvider.ANTHROPIC
+
+    def filter_headers(request: httpx.Request) -> None:
+        if anthropic_schema or not key:
+            request.headers.pop("Authorization", None)
+        if not key:
+            request.headers.pop("X-Api-Key", None)
+
+    async def filter_async_headers(request: httpx.Request) -> None:
+        filter_headers(request)
+
+    http = {"timeout": endpoint.timeout_seconds, "trust_env": False, "follow_redirects": False}
+    common = {
+        "model": endpoint.model_name,
+        "api_key": key or "no-key-configured",
+        "timeout": endpoint.timeout_seconds,
+        "profile": {"max_input_tokens": endpoint.context_window},
+        "max_retries": 0,
+    }
+    if not anthropic_schema:
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            **common,
+            base_url=endpoint.api_base,
+            use_responses_api=False,
+            reasoning_effort=endpoint.reasoning_effort,
+            http_client=httpx.Client(**http, event_hooks={"request": [filter_headers]}),
+            http_async_client=httpx.AsyncClient(
+                **http, event_hooks={"request": [filter_async_headers]}
+            ),
+        )
+
+    import anthropic
+    from langchain_anthropic import ChatAnthropic
+
+    class PlatformAnthropic(ChatAnthropic):
+        @cached_property
+        def _client(self):
+            client = httpx.Client(**http, event_hooks={"request": [filter_headers]})
+            return anthropic.Anthropic(**self._client_params, auth_token="", http_client=client)
+
+        @cached_property
+        def _async_client(self):
+            client = httpx.AsyncClient(**http, event_hooks={"request": [filter_async_headers]})
+            return anthropic.AsyncAnthropic(
+                **self._client_params, auth_token="", http_client=client
+            )
+
+    effort = endpoint.reasoning_effort
+    options = {}
+    if effort == "none":
+        options["thinking"] = {"type": "disabled"}
+    elif effort:
+        options = {"thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}
+    return PlatformAnthropic(
+        **common, base_url=endpoint.api_base.rstrip("/").removesuffix("/v1"), **options
+    )
+
+
 class ModelFactory:
     """Unified factory for instantiating and caching LangChain chat models across providers."""
 
@@ -209,6 +279,8 @@ class ModelFactory:
 
     @classmethod
     def create_model(cls, endpoint: ModelEndpoint) -> BaseChatModel:
+        if endpoint.context_window is not None:
+            return _platform_chat_model(endpoint)
         if os.environ.get("ARTEMIS_FAKE_LLM") == "1":
             from artemis.llm.fake_model import FakeChatModel
 

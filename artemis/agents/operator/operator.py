@@ -58,6 +58,8 @@ from third_party.mobile_use.utils.logger import get_logger
 logger = get_logger(__name__)
 
 DEFERRING_TOOLS = {
+    "check_visual_quality",
+    "check_audio_quality",
     "ask_diagnoser",
     "video_analyzer",
     "read_note",

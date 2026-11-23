@@ -71,7 +71,17 @@ __all__ = ["McpActionExecutor"]
 
 #: Non-device tools executed agent-side (never behind the action server).
 AGENT_TOOL_NAMES: frozenset[str] = (
-    frozenset({"read_note", "list_notes", "ask_explorer", "video_analyzer"}) | HISTORY_TOOL_NAMES
+    frozenset(
+        {
+            "read_note",
+            "list_notes",
+            "ask_explorer",
+            "video_analyzer",
+            "check_visual_quality",
+            "check_audio_quality",
+        }
+    )
+    | HISTORY_TOOL_NAMES
 )
 
 #: Actions whose ``target`` is a single point: an element index or an [x, y] pair.
@@ -661,6 +671,13 @@ class McpActionExecutor:
                     args.get("time_description") or args.get("TimeDescription") or "",
                     args.get("purpose") or args.get("Purpose") or "",
                 )
+            elif raw_name in {"check_visual_quality", "check_audio_quality"}:
+                from artemis.tools.quality_tool import QUALITY_TOOLS
+
+                tool = next(t for t in QUALITY_TOOLS if t.name == raw_name)
+                result = await tool.execute(ctx=self.ctx, state=state, **args)
+                text = json.dumps(result, ensure_ascii=False)
+                ok = result["status"] == "completed"
             elif raw_name in HISTORY_TOOL_NAMES:
                 text, blocks = await self._history_tool(raw_name, args)
             else:

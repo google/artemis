@@ -211,6 +211,9 @@ class FlashRunner:
             from artemis.tools.video_tool import VIDEO_ANALYZER_TOOL
 
             tools.append(VIDEO_ANALYZER_TOOL)
+        from artemis.tools.quality_tool import configured_quality_tools
+
+        tools.extend(t.to_tool_declaration() for t in configured_quality_tools())
         tools.append(REPORT_TASK_STATUS_TOOL)
         # With an actuator installed, drop declarations for device actions the
         # backend does not implement (and append its extension tools); without
@@ -296,7 +299,12 @@ class FlashRunner:
         prompt_path = Path(__file__).parent / "flash_runner.md"
         prompt_template = prompt_path.read_text(encoding="utf-8")
         available_tools = frozenset(t.name for t in tools_declaration)
-        return Template(prompt_template).render(goal=self.goal, available_tools=available_tools)
+        from artemis.tools.quality_tool import quality_guidance
+
+        return (
+            Template(prompt_template).render(goal=self.goal, available_tools=available_tools)
+            + quality_guidance()
+        )
 
     # ------------------------------------------------------------------
     # Per-turn helpers (observe / think)

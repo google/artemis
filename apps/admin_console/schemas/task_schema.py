@@ -12,7 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from typing import Literal
 from pydantic import BaseModel
+
+from artemis.config.run_model import RunModel
 
 
 class RunRequest(BaseModel):
@@ -32,6 +35,8 @@ class RunRequest(BaseModel):
     ingress: str | None = "frontend"
     session_id: str | None = None
     conversation_id: str | None = None
+    model_override: RunModel | None = None
+    quality_tools: list[Literal["visual", "audio"]] | None = None
 
 
 class ReplayRequest(BaseModel):

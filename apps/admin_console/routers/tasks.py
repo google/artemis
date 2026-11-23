@@ -18,6 +18,7 @@ import json
 from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from pydantic import SecretStr
 from artemis.core.diagnostics import readiness_engine
 from artemis.runtime import DeviceExecutionLock, device_pool
 
@@ -67,7 +68,7 @@ async def get_task_catalog():
 
 
 @router.post("/api/run")
-async def run_task(request: RunRequest):
+async def run_task(request: RunRequest, http_request: Request = None):
     incoming_goals = []
     if request.goals:
         incoming_goals = request.goals
@@ -79,6 +80,28 @@ async def run_task(request: RunRequest):
             status_code=400,
             detail="Either 'goal' or 'goals' list must be provided.",
         )
+
+    model_options = {}
+    if request.model_override is not None:
+        if (
+            http_request is None
+            or http_request.client is None
+            or http_request.client.host not in {"127.0.0.1", "::1"}
+        ):
+            raise HTTPException(
+                status_code=403, detail="Per-run model overrides require a local node agent"
+            )
+        if not request.session_id or len(incoming_goals) != 1:
+            raise HTTPException(
+                status_code=422, detail="A model override requires one goal and a session ID"
+            )
+        model_options = {
+            "model_override": request.model_override,
+            "model_key": SecretStr(http_request.headers.get("X-Artemis-Run-Model-Key", "")),
+        }
+
+    if request.quality_tools is not None:
+        model_options["quality_tools"] = request.quality_tools
 
     # Idempotent SDK retries must never re-run device readiness checks. A task
     # can hold the device while its admission response is lost in transit; in
@@ -178,6 +201,7 @@ async def run_task(request: RunRequest):
         ingress=request.ingress or "frontend",
         session_id=request.session_id,
         conversation_id=request.conversation_id,
+        **model_options,
     )
 
 
@@ -191,8 +215,13 @@ async def get_run_defaults():
     from artemis.config import load_agent_config, verification_level_for_checker
 
     agent_cfg = load_agent_config()
+    from artemis.tools.quality_tool import configured_quality_tools
+
     return {
         "verification_level": verification_level_for_checker(agent_cfg.checker),
+        "task_model_override": 1,
+        "quality_tools_version": 1,
+        "quality_tools_available": [tool.kind for tool in configured_quality_tools()],
         "explorer_mode": agent_cfg.explorer.resolve(profile="pro"),
     }
 

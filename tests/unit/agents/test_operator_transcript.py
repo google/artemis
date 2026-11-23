@@ -78,7 +78,9 @@ async def _render_legacy_system(plan_and_history: str) -> str:
 
 
 @pytest.mark.asyncio
-async def test_legacy_prompt_bytes_match_pre_split_golden():
+async def test_legacy_prompt_bytes_match_pre_split_golden(monkeypatch):
+    # The legacy golden excludes optional node-configured quality capabilities.
+    monkeypatch.setenv("ARTEMIS_QUALITY_TOOLS", "[]")
     empty = await _render_legacy_system("No plan or history yet.")
     sentinel = await _render_legacy_system("PLAN_AND_HISTORY_SENTINEL\nline2")
     assert hashlib.sha256(empty.encode("utf-8")).hexdigest() == GOLDEN_EMPTY_PLAN

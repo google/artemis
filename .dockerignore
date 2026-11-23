@@ -13,3 +13,13 @@ dist
 traces
 .env
 *.log
+
+# Private environment variants and signing keys
+.env.*
+*.env
+*.pem
+*.key
+!.env.example
+!*.env.example
+
+.runtime

@@ -14,6 +14,7 @@
 
 import os
 from pathlib import Path
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
@@ -26,13 +27,13 @@ class Settings(BaseSettings):
     DEBUG: bool = True
 
     # Security & JWT Token Config
-    JWT_SECRET_KEY: str = "artemis-cos-production-super-secret-key-change-in-prod"
+    JWT_SECRET_KEY: str = Field(min_length=32)
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
 
     # OTP Authentication Config
     OTP_EXPIRE_SECONDS: int = 300  # 5 minutes
-    DEV_MOCK_OTP: str = "123456"  # Bypass code for dev/test environments
+    DEV_MOCK_OTP: str = ""  # Bypass code for dev/test environments
 
     # Docker Socket & Ephemeral Container Settings
     DOCKER_SOCKET_PATH: str = "unix://var/run/docker.sock"

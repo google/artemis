@@ -237,3 +237,31 @@ async def delete_session_endpoint(session_id: str):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/sessions/{session_id}/quality")
+def get_quality_results(session_id: UUID):
+    from pathlib import Path
+    from artemis.tools.quality_tool import read_quality_results
+
+    return read_quality_results(Path(TRACES_PATH) / str(session_id) / "quality")
+
+
+@router.get("/api/sessions/{session_id}/quality/media/{digest}")
+def get_quality_media(session_id: UUID, digest: str):
+    import re
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    from artemis.tools.quality_tool import read_quality_results
+
+    if not re.fullmatch(r"[a-f0-9]{64}", digest):
+        raise HTTPException(404, "Evidence not found")
+    directory = Path(TRACES_PATH) / str(session_id) / "quality"
+    records = read_quality_results(directory)
+    record = next((r for r in records if r.get("evidence_digest") == digest), None)
+    path = directory / digest
+    if not record or not path.is_file() or path.is_symlink():
+        raise HTTPException(404, "Evidence not found")
+    return FileResponse(
+        path, media_type=record["evidence_type"], headers={"X-Content-Type-Options": "nosniff"}
+    )

@@ -116,3 +116,10 @@ live_screenshot*.png
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Local environment variants
+*.env
+!*.env.example
+
+# Local detector services and verification media
+.runtime/
