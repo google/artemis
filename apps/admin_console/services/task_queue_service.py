@@ -534,6 +534,14 @@ class TaskQueueService:
         except Exception:
             screen_off = True
         env["ARTEMIS_SCREEN_OFF"] = "1" if screen_off else "0"
+        # Forward the optional lock-screen PIN so unattended (notification
+        # driven) runs can unlock the device instead of aborting.
+        try:
+            unlock_pin = str(settings_service.get("device_unlock_pin", "") or "").strip()
+        except Exception:
+            unlock_pin = ""
+        if unlock_pin:
+            env["ARTEMIS_UNLOCK_PIN"] = unlock_pin
         target.endpoint.apply_to_environment(env)
         env[DeviceExecutionLock.LOCK_SCOPE_ENV] = target.lock_scope
         queue_ticket = task_item.get("queue_ticket")

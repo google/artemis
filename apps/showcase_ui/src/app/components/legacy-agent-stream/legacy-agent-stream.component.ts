@@ -18,6 +18,7 @@ import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AgentService } from '../../services/agent.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-legacy-agent-stream',
@@ -29,6 +30,7 @@ import { AgentService } from '../../services/agent.service';
 })
 export class LegacyAgentStreamComponent {
   public agentService = inject(AgentService);
+  protected readonly i18n = inject(I18nService);
 
   /**
    * Handle dropdown session selection change

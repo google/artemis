@@ -247,6 +247,59 @@ class StorageManager:
                 )
             """)
             conn.execute("""
+                CREATE TABLE IF NOT EXISTS automations (
+                    automation_id TEXT PRIMARY KEY,
+                    name TEXT,
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    trigger_type TEXT NOT NULL,
+                    trigger_config TEXT,
+                    goal TEXT NOT NULL,
+                    profile TEXT NOT NULL DEFAULT 'flash',
+                    device_serial TEXT,
+                    last_run_at REAL,
+                    last_run_session_id TEXT,
+                    last_status TEXT,
+                    last_error TEXT,
+                    next_run_at REAL,
+                    created_at REAL,
+                    updated_at REAL
+                )
+            """)
+            # Every notification the daemon has observed, so event-driven
+            # automations can dedupe across restarts and keep an audit trail.
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS device_notifications (
+                    fingerprint TEXT PRIMARY KEY,
+                    device_serial TEXT,
+                    package TEXT,
+                    session_key TEXT,
+                    title TEXT,
+                    text TEXT,
+                    note_key TEXT,
+                    posted_at REAL,
+                    captured_at REAL,
+                    is_group_summary INTEGER NOT NULL DEFAULT 0,
+                    dispatched_session_id TEXT,
+                    automation_id TEXT
+                )
+            """)
+            try:
+                conn.execute("ALTER TABLE device_notifications ADD COLUMN session_key TEXT")
+            except sqlite3.OperationalError:
+                pass
+            try:
+                conn.execute("ALTER TABLE device_notifications ADD COLUMN automation_id TEXT")
+            except sqlite3.OperationalError:
+                pass
+            conn.execute("""
+                CREATE INDEX IF NOT EXISTS idx_device_notifications_captured
+                ON device_notifications (captured_at)
+            """)
+            conn.execute("""
+                CREATE INDEX IF NOT EXISTS idx_device_notifications_session
+                ON device_notifications (session_key, captured_at)
+            """)
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS video_recordings (
                     video_id TEXT PRIMARY KEY,
                     session_id TEXT,

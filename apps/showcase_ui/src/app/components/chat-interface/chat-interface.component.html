@@ -25,7 +25,7 @@ limitations under the License.
         (click)="agentService.activeTab.set('tasks')"
         >
         <span class="material-symbols-outlined tab-icon">list_alt</span>
-        <span class="tab-text">Task Queue</span>
+        <span class="tab-text">{{ i18n.t('chat.tab.tasks') }}</span>
       </button>
       <button
         class="tab-selector-btn"
@@ -33,7 +33,7 @@ limitations under the License.
         (click)="agentService.activeTab.set('notes')"
         >
         <span class="material-symbols-outlined tab-icon">description</span>
-        <span class="tab-text">Notes & Plans</span>
+        <span class="tab-text">{{ i18n.t('chat.tab.notes') }}</span>
       </button>
     </div>
 
@@ -42,8 +42,8 @@ limitations under the License.
         <button
           class="btn-clear-history"
           (click)="clearHistory()"
-          title="Clear all tasks and history"
-          aria-label="Clear all tasks and history"
+          [title]="i18n.t('chat.header.clearHistory')"
+          [attr.aria-label]="i18n.t('chat.header.clearHistory')"
           [disabled]="isSubmitting()"
           >
           <span class="material-symbols-outlined">delete</span>
@@ -58,11 +58,11 @@ limitations under the License.
     @if (agentService.activeTab() === 'tasks') {
       <!-- Active Queue Section -->
       <div class="queue-section-header">
-        <span class="material-symbols-outlined section-icon">bolt</span> Active Queue ({{ activeQueue().length }})
+        <span class="material-symbols-outlined section-icon">bolt</span> {{ i18n.t('chat.queue.section', {count: activeQueue().length}) }}
       </div>
       @if (activeQueue().length === 0) {
         <div class="empty-section-placeholder">
-          No active or queued tasks.
+          {{ i18n.t('chat.queue.empty') }}
         </div>
       }
       @for (session of activeQueue(); track trackSession($index, session)) {
@@ -77,11 +77,11 @@ limitations under the License.
               @if (getTaskStatus(session) === 'running') {
                 <span class="status-dot"></span>
               }
-              {{ getTaskStatus(session) | uppercase }}
+              {{ statusLabel(getTaskStatus(session)) | uppercase }}
             </span>
             <div class="task-card-header-actions">
               @if (getDeviceSerial(session)) {
-                <span class="task-device" [title]="'Device: ' + getDeviceSerial(session)">
+                <span class="task-device" [title]="i18n.t('chat.task.device', {serial: getDeviceSerial(session) ?? ''})">
                   <span class="material-symbols-outlined device-icon">phone_android</span>
                   <span class="device-name">{{ getDeviceSerial(session) }}</span>
                 </span>
@@ -95,8 +95,8 @@ limitations under the License.
                   type="button"
                   class="btn-stop-card"
                   (click)="stopTask(session.session_id, $event)"
-                  title="Stop this task"
-                  aria-label="Stop this task"
+                  [title]="i18n.t('chat.task.stop')"
+                  [attr.aria-label]="i18n.t('chat.task.stop')"
                   >
                   <span class="material-symbols-outlined">stop_circle</span>
                 </button>
@@ -106,8 +106,8 @@ limitations under the License.
                   type="button"
                   class="btn-delete-card"
                   (click)="deleteTask(session.session_id, $event)"
-                  title="Delete this task"
-                  aria-label="Delete this task"
+                  [title]="i18n.t('chat.task.delete')"
+                  [attr.aria-label]="i18n.t('chat.task.delete')"
                   [disabled]="isSubmitting()"
                   >
                   <span class="material-symbols-outlined">delete</span>
@@ -116,10 +116,10 @@ limitations under the License.
             </div>
           </div>
           <div class="task-goal" title="{{ session.initial_goal }}">
-            {{ session.initial_goal || 'Unnamed Task' }}
+            {{ session.initial_goal || i18n.t('chat.task.unnamed') }}
           </div>
           <div class="task-card-footer">
-            <span class="task-id" [title]="session.session_id">ID: {{ session.session_id }}</span>
+            <span class="task-id" [title]="session.session_id">{{ i18n.t('chat.task.id', {id: session.session_id}) }}</span>
             <span class="task-date">{{ session.start_time * 1000 | date:'MM/dd/yy' }}</span>
           </div>
         </div>
@@ -127,12 +127,12 @@ limitations under the License.
       <!-- Collapsible History Section -->
       <details class="history-section" open>
         <summary class="history-summary">
-          <span class="material-symbols-outlined section-icon">history</span> Past Runs & History ({{ historyTasks().length }})
+          <span class="material-symbols-outlined section-icon">history</span> {{ i18n.t('chat.history.section', {count: historyTasks().length}) }}
         </summary>
         <div class="history-list-wrapper">
           @if (historyTasks().length === 0) {
             <div class="empty-section-placeholder">
-              No past tasks.
+              {{ i18n.t('chat.history.empty') }}
             </div>
           }
           @for (session of historyTasks(); track trackSession($index, session)) {
@@ -147,11 +147,11 @@ limitations under the License.
                   @if (getTaskStatus(session) === 'running') {
                     <span class="status-dot"></span>
                   }
-                  {{ getTaskStatus(session) | uppercase }}
+                  {{ statusLabel(getTaskStatus(session)) | uppercase }}
                 </span>
                 <div class="task-card-header-actions">
                   @if (getDeviceSerial(session)) {
-                    <span class="task-device" [title]="'Device: ' + getDeviceSerial(session)">
+                    <span class="task-device" [title]="i18n.t('chat.task.device', {serial: getDeviceSerial(session) ?? ''})">
                       <span class="material-symbols-outlined device-icon">phone_android</span>
                       <span class="device-name">{{ getDeviceSerial(session) }}</span>
                     </span>
@@ -165,8 +165,8 @@ limitations under the License.
                       type="button"
                       class="btn-delete-card"
                       (click)="deleteTask(session.session_id, $event)"
-                      title="Delete this task"
-                      aria-label="Delete this task"
+                      [title]="i18n.t('chat.task.delete')"
+                      [attr.aria-label]="i18n.t('chat.task.delete')"
                       [disabled]="isSubmitting()"
                       >
                       <span class="material-symbols-outlined">delete</span>
@@ -175,10 +175,10 @@ limitations under the License.
                 </div>
               </div>
               <div class="task-goal" title="{{ session.initial_goal }}">
-                {{ session.initial_goal || 'Unnamed Task' }}
+                {{ session.initial_goal || i18n.t('chat.task.unnamed') }}
               </div>
               <div class="task-card-footer">
-                <span class="task-id" [title]="session.session_id">ID: {{ session.session_id }}</span>
+                <span class="task-id" [title]="session.session_id">{{ i18n.t('chat.task.id', {id: session.session_id}) }}</span>
                 <span class="task-date">{{ session.start_time * 1000 | date:'MM/dd/yy' }}</span>
               </div>
             </div>
@@ -212,8 +212,8 @@ limitations under the License.
             <div class="empty-notes-icon">
               <span class="material-symbols-outlined">description</span>
             </div>
-            <h4 class="empty-notes-title">No Notes & Plans</h4>
-            <p class="empty-notes-subtitle">No notes or structured plans were recorded for this session.</p>
+            <h4 class="empty-notes-title">{{ i18n.t('chat.notes.empty.title') }}</h4>
+            <p class="empty-notes-subtitle">{{ i18n.t('chat.notes.empty.subtitle') }}</p>
           </div>
         }
         <!-- Notes Content Viewer (Clean card blocks matching the second screenshot style) -->
@@ -300,7 +300,7 @@ limitations under the License.
                             [style.margin-left.px]="(check.indent > 2 ? (check.indent - 2) * 12 : 0)"
                             >
                             <div class="card-header">
-                              <span class="card-tag" [class.assert]="check.checkKind === 'assert'">{{ check.checkKind || 'verify' }}{{ check.atEnd ? ' @end' : '' }}</span>
+                              <span class="card-tag" [class.assert]="check.checkKind === 'assert'">{{ check.checkKind || i18n.t('stream.check.tag.verify') }}{{ check.atEnd ? ' ' + i18n.t('stream.check.atEnd') : '' }}</span>
                             </div>
                             <div class="card-body">
                               @for (seg of check.segments; track seg) {
@@ -325,7 +325,7 @@ limitations under the License.
                   @if (line.type === 'verify' || line.type === 'finding') {
                     <div class="verification-card standalone" [ngClass]="line.type" [style.margin-left.px]="line.indent * 12">
                       <div class="card-header">
-                        <span class="card-tag" [class.assert]="line.checkKind === 'assert'">{{ line.checkKind || 'verify' }}{{ line.atEnd ? ' @end' : '' }}</span>
+                        <span class="card-tag" [class.assert]="line.checkKind === 'assert'">{{ line.checkKind || i18n.t('stream.check.tag.verify') }}{{ line.atEnd ? ' ' + i18n.t('stream.check.atEnd') : '' }}</span>
                       </div>
                       <div class="card-body">
                         @for (seg of line.segments; track seg) {
@@ -377,4 +377,14 @@ limitations under the License.
     }
   </main>
 </div>
+
+<app-confirm-dialog
+  [open]="pendingConfirm() !== null"
+  [title]="i18n.t('common.confirm')"
+  [message]="confirmMessage()"
+  [confirmLabel]="i18n.t('common.confirm')"
+  [cancelLabel]="i18n.t('common.cancel')"
+  (confirmed)="performConfirmed()"
+  (cancelled)="pendingConfirm.set(null)"
+/>
 

@@ -325,35 +325,35 @@ class AndroidAdbDriver(BaseDeviceDriver):
             # Normalize literal escaped newlines from LLM / tool call serialization
             norm_text = text.replace(r"\r\n", "\n").replace(r"\n", "\n").replace(r"\r", "\n")
 
-            # 1. Tier 1: Try clipboard injection + KEYCODE_PASTE (Zero IME interference, preserves multiline, works for all charsets)
-            if self._ui_adb_client:
-                try:
-                    set_clip_ok = False
-                    if hasattr(self._ui_adb_client, "set_clipboard"):
-                        set_clip_ok = self._ui_adb_client.set_clipboard(norm_text)
-                    elif hasattr(self._ui_adb_client, "_device") and self._ui_adb_client._device:
-                        self._ui_adb_client._device.set_clipboard(norm_text)
-                        set_clip_ok = True
-
-                    if set_clip_ok:
-                        await asyncio.to_thread(self.device.shell, "input keyevent 279")
-                        return True
-                except Exception as e:
-                    logger.debug(f"Clipboard paste fallback to ADB input: {e}")
-
-            # 2. Tier 2: Check if ADBKeyboard is currently active
+            # 0. Tier 0 (preferred): ADBKeyboard IME -> UTF-8 safe, no focus race
+            adbkb_ok = False
             try:
                 default_ime = await asyncio.to_thread(
                     self.device.shell, "settings get secure default_input_method"
                 )
                 if "adbkeyboard" in str(default_ime).lower():
                     b64_text = base64.b64encode(norm_text.encode("utf-8")).decode("utf-8")
-                    broadcast_cmd = f"am broadcast -a ADB_INPUT_B64 --es msg '{b64_text}'"
-                    await asyncio.to_thread(self.device.shell, broadcast_cmd)
-                    return True
+                    await asyncio.to_thread(
+                        self.device.shell, f"am broadcast -a ADB_INPUT_B64 --es msg '{b64_text}'"
+                    )
+                    await asyncio.sleep(0.4)
+                    adbkb_ok = True
             except Exception as e:
-                # ADBKeyboard probe/broadcast failed; fall through to native input.
-                logger.debug(f"ADBKeyboard IME path failed, falling back to ADB input: {e}")
+                logger.debug(f"ADBKeyboard tier failed: {e}")
+
+            if adbkb_ok:
+                try:
+                    await asyncio.to_thread(self.device.shell, "uiautomator dump /sdcard/_iu.xml")
+                    xml = await asyncio.to_thread(self.device.shell, "cat /sdcard/_iu.xml")
+                    if norm_text[:6] in str(xml):
+                        return True
+                    logger.error(
+                        "[ADB] input_text verification failed (ADBKeyboard): text not found in focused field"
+                    )
+                    return False
+                except Exception as e:
+                    logger.debug(f"input verification skipped: {e}")
+                    return True
 
             # 3. Tier 3: Universal Native ADB input text fallback
             lines = norm_text.split("\n")

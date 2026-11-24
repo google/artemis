@@ -57,6 +57,7 @@ class ServerState:
         self._wake_event: asyncio.Event | None = None
         self._shutdown_event: asyncio.Event | None = None
         self.worker_task: asyncio.Task | None = None
+        self.automation_scheduler_task: asyncio.Task | None = None
 
     @property
     def wake_event(self) -> asyncio.Event:

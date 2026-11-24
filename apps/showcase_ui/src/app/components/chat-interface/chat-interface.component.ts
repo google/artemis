@@ -18,27 +18,33 @@ import { Component, ChangeDetectionStrategy, inject, computed, signal } from '@a
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AgentService } from '../../services/agent.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { Session } from '../../core/models/session.model';
 import { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote } from '../../core/models/markdown.model';
 import { parseNote, parseNoteLines } from '../../utils/markdown-parser.util';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 
 export type { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote };
 
 @Component({
   selector: 'app-chat-interface',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmDialogComponent],
   templateUrl: './chat-interface.component.html',
   styleUrl: './chat-interface.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ChatInterfaceComponent {
   public agentService = inject(AgentService);
+  protected readonly i18n = inject(I18nService);
 
   public taskInput: string = '';
   // Signals so async completion handlers refresh this OnPush view.
   public isSubmitting = signal<boolean>(false);
   public errorMessage = signal<string | null>(null);
+  /** Which destructive action awaits confirmation (the webview cannot run `confirm`). */
+  public pendingConfirm = signal<'clear' | 'delete' | null>(null);
+  public pendingSessionId = signal<string | null>(null);
 
   // Device-serial resolution can require a JSON.parse of device_info; memoize
   // it per session object so template re-evaluation stays cheap.
@@ -95,7 +101,7 @@ export class ChatInterfaceComponent {
       error: (err) => {
         console.error('Failed to submit task:', err);
         this.isSubmitting.set(false);
-        this.errorMessage.set(err.error?.detail || 'The runner is busy. Please wait for the current task to finish.');
+        this.errorMessage.set(err.error?.detail || this.i18n.t('chat.error.runnerBusy'));
         // Auto-dismiss error banner after 5 seconds
         setTimeout(() => {
           this.errorMessage.set(null);
@@ -133,9 +139,29 @@ export class ChatInterfaceComponent {
    * Clear all database data/history to start fresh
    */
   public clearHistory(): void {
-    if (!confirm('Are you sure you want to clear all tasks and history? This cannot be undone.')) {
-      return;
+    this.pendingConfirm.set('clear');
+  }
+
+  /** Runs after the confirmation dialog is accepted. */
+  public performConfirmed(): void {
+    const kind = this.pendingConfirm();
+    const sessionId = this.pendingSessionId();
+    this.pendingConfirm.set(null);
+    this.pendingSessionId.set(null);
+    if (kind === 'clear') {
+      this.doClearHistory();
+    } else if (kind === 'delete' && sessionId) {
+      this.doDeleteTask(sessionId);
     }
+  }
+
+  public confirmMessage(): string {
+    return this.i18n.t(
+      this.pendingConfirm() === 'clear' ? 'chat.confirm.clearHistory' : 'chat.confirm.deleteTask'
+    );
+  }
+
+  private doClearHistory(): void {
     this.isSubmitting.set(true);
     this.errorMessage.set(null);
     this.agentService.clearAllHistory().subscribe({
@@ -145,7 +171,7 @@ export class ChatInterfaceComponent {
       error: (err: any) => {
         console.error('Failed to clear history:', err);
         this.isSubmitting.set(false);
-        this.errorMessage.set(err.error?.detail || 'Failed to clear history.');
+        this.errorMessage.set(err.error?.detail || this.i18n.t('chat.error.clearHistory'));
       }
     });
   }
@@ -155,9 +181,11 @@ export class ChatInterfaceComponent {
    */
   public deleteTask(sessionId: string, event: MouseEvent): void {
     event.stopPropagation();
-    if (!confirm(`Are you sure you want to delete this task? This cannot be undone.`)) {
-      return;
-    }
+    this.pendingSessionId.set(sessionId);
+    this.pendingConfirm.set('delete');
+  }
+
+  private doDeleteTask(sessionId: string): void {
     this.isSubmitting.set(true);
     this.errorMessage.set(null);
     this.agentService.deleteSession(sessionId).subscribe({
@@ -167,7 +195,7 @@ export class ChatInterfaceComponent {
       error: (err: any) => {
         console.error(`Failed to delete task ${sessionId}:`, err);
         this.isSubmitting.set(false);
-        this.errorMessage.set(err.error?.detail || 'Failed to delete task.');
+        this.errorMessage.set(err.error?.detail || this.i18n.t('chat.error.deleteTask'));
       }
     });
   }
@@ -189,6 +217,13 @@ export class ChatInterfaceComponent {
       return this.agentService.agentStatus() as 'running' | 'paused';
     }
     return 'completed';
+  }
+
+  /**
+   * Localized label for a task status badge
+   */
+  public statusLabel(status: 'running' | 'paused' | 'completed' | 'pending' | 'failed' | 'cancelled'): string {
+    return this.i18n.t(`chat.status.${status}`);
   }
 
   /**

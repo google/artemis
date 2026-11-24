@@ -30,6 +30,7 @@ import {
 
 import { FormsModule } from '@angular/forms';
 import { AgentService } from '../../services/agent.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { StepReplayFrame } from '../../core/models/stream.model';
 import { drawActionCoordinatesOnOverlay } from '../../utils/image-overlay.util';
 import { getActionIcon } from '../../utils/action-formatter.util';
@@ -45,6 +46,7 @@ import { locateTimelineTime, sessionTimeToTimelineTime } from '../../utils/recor
 })
 export class FloatingVideoPlayerComponent implements OnDestroy {
   public agentService = inject(AgentService);
+  protected readonly i18n = inject(I18nService);
   private zone = inject(NgZone);
 
   @ViewChild('videoRef') videoRef?: ElementRef<HTMLVideoElement>;

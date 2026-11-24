@@ -14,38 +14,60 @@
  * limitations under the License.
  */
 
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import { RouterLink, RouterLinkActive } from '@angular/router';
+
+import { I18nService } from '../../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-nav-switcher',
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <nav class="floating-nav-switcher" aria-label="Main Navigation">
-      <a 
-        routerLink="/" 
-        routerLinkActive="active" 
+    <nav class="floating-nav-switcher" [attr.aria-label]="i18n.t('nav.aria')">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
         [routerLinkActiveOptions]="{exact: true}"
         class="nav-tab-btn"
-        title="Return to Home Launcher to start a new task"
+        [title]="i18n.t('nav.home.title')"
       >
         <span class="material-symbols-outlined tab-icon">add_task</span>
-        <span class="tab-label">New / Home</span>
+        <span class="tab-label">{{ i18n.t('nav.home.label') }}</span>
       </a>
-      <a 
-        routerLink="/workspace" 
-        routerLinkActive="active" 
+      <a
+        routerLink="/workspace"
+        routerLinkActive="active"
         class="nav-tab-btn"
-        title="Open Workspace"
+        [title]="i18n.t('nav.workspace.title')"
       >
         <span class="material-symbols-outlined tab-icon">space_dashboard</span>
-        <span class="tab-label">Workspace</span>
+        <span class="tab-label">{{ i18n.t('nav.workspace.label') }}</span>
+      </a>
+      <a
+        routerLink="/automations"
+        routerLinkActive="active"
+        class="nav-tab-btn"
+        [title]="i18n.t('nav.automations.title')"
+      >
+        <span class="material-symbols-outlined tab-icon">schedule</span>
+        <span class="tab-label">{{ i18n.t('nav.automations.label') }}</span>
+      </a>
+      <a
+        routerLink="/notifications"
+        routerLinkActive="active"
+        class="nav-tab-btn"
+        [title]="i18n.t('nav.notifications.title')"
+      >
+        <span class="material-symbols-outlined tab-icon">notifications</span>
+        <span class="tab-label">{{ i18n.t('nav.notifications.label') }}</span>
       </a>
     </nav>
   `,
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./nav-switcher.component.scss']
 })
-export class NavSwitcherComponent {}
+export class NavSwitcherComponent {
+  protected readonly i18n = inject(I18nService);
+}

@@ -36,9 +36,12 @@ class SettingsService:
 
     # `screen_off` powers the physical display off while a task runs (scrcpy
     # `--turn-screen-off`); the device stays awake and input/screencap keep working.
-    # Off by default so opting in never changes the behaviour of an existing setup.
     DEFAULTS: dict[str, Any] = {
-        "screen_off": False,
+        "screen_off": True,
+        # Optional lock-screen PIN. When set, a task that starts while the
+        # device is locked wakes the screen and types this PIN instead of
+        # aborting. Empty means "never guess" (the upstream behaviour).
+        "device_unlock_pin": "",
     }
 
     def get_all(self) -> dict[str, Any]:
@@ -61,7 +64,9 @@ class SettingsService:
         """Return one setting value, or ``default`` when it was never set."""
         fallback = self.DEFAULTS.get(key, default)
         with db_session() as conn:
-            row = conn.execute("SELECT value FROM app_settings WHERE key = ?", (key,)).fetchone()
+            row = conn.execute(
+                "SELECT value FROM app_settings WHERE key = ?", (key,)
+            ).fetchone()
         if row is None:
             return fallback
         try:

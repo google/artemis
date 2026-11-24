@@ -15,10 +15,15 @@
  */
 
 import { Component, signal, computed, effect, inject, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+
+import { I18nService } from '../../core/i18n/i18n.service';
+
 import { AgentService } from '../../services/agent.service';
 import { SystemService } from '../../services/system.service';
+import { SettingsService } from '../../services/settings.service';
 import {
   AdbServerConnectionResult,
   AdbServerDevice,
@@ -111,8 +116,11 @@ type AdbGuideTab = 'emulator' | 'usb' | 'wifi' | 'remote';
 export class HomeComponent implements OnInit, OnDestroy {
   public agentService = inject(AgentService);
   public systemService = inject(SystemService);
+  public settingsService = inject(SettingsService);
   public taskRecService = inject(TaskRecommendationService);
+  private http = inject(HttpClient);
   private router = inject(Router);
+  protected readonly i18n = inject(I18nService);
 
   // High-level navigation mode: 'diagnostics' (System Setup Guide) vs 'launcher' (Task Execution)
   public activeTab = signal<'diagnostics' | 'launcher'>('launcher');
@@ -125,6 +133,14 @@ export class HomeComponent implements OnInit, OnDestroy {
   public modelSetupMode = signal<'gemini' | 'custom'>('gemini');
   public showOcrConfig = signal<boolean>(false);
   public showFullConfigFile = signal<boolean>(false);
+
+  // Persisted console preference: power the physical screen off during runs.
+  public screenOff = signal<boolean>(true);
+  // Persisted console preference: optional lock-screen PIN. When set, a task
+  // that starts while the phone is locked unlocks it instead of failing.
+  public unlockPin = signal<string>('');
+  public isTestingUnlock = signal<boolean>(false);
+  public unlockTestMessage = signal<string | null>(null);
 
   // Model & Environment configuration from backend
   public modelConfigEnv = computed(() => this.systemService.modelConfigEnv());
@@ -222,6 +238,34 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** Pixel cloud drawn over a rail once its slider reaches the last notch. */
   public readonly ditherPixels: readonly DitherPixel[] = buildDitherPixels();
 
+  // --- Persisted console preferences ---------------------------------------
+  // The setup guide used to reset on every reload because this state lived only
+  // in memory. It is now mirrored into the daemon's `app_settings` store.
+  private readonly settingsPatch = computed<Record<string, unknown>>(() => ({
+    'ui.active_tab': this.activeTab(),
+    'ui.adb_guide_tab': this.activeAdbGuideTab(),
+    'ui.emulator_setup_mode': this.emulatorSetupMode(),
+    'ui.model_setup_mode': this.modelSetupMode(),
+    'ui.wifi_host': this.wifiHost(),
+    'ui.wifi_port': this.wifiPort(),
+    'ui.remote_adb_host': this.remoteAdbHost(),
+    'ui.remote_adb_port': this.remoteAdbPort(),
+    'ui.remember_remote_adb': this.rememberRemoteAdb(),
+    'screen_off': this.screenOff(),
+    'device_unlock_pin': this.unlockPin()
+  }));
+
+  /** Guards the persist effect until the stored settings have been applied. */
+  private settingsHydrated = false;
+
+  private readonly persistSettings = effect(() => {
+    const patch = this.settingsPatch();
+    if (!this.settingsHydrated) {
+      return;
+    }
+    this.settingsService.setMany(patch);
+  });
+
   public verificationLevel = computed<TuningLevel<VerificationLevelId>>(
     () => VERIFICATION_LEVELS[this.verificationIndex()]
   );
@@ -238,24 +282,43 @@ export class HomeComponent implements OnInit, OnDestroy {
     return [
       {
         kind: 'verify',
-        name: 'Result check',
-        ends: ['Off', 'Strict'],
+        name: this.i18n.t('home.tuning.verifyName'),
+        ends: [this.i18n.t('home.tuning.verifyEndOff'), this.i18n.t('home.tuning.verifyEndStrict')],
         ladder: VERIFICATION_LEVELS,
         index: vi,
-        level: VERIFICATION_LEVELS[vi],
+        level: this.localizeTuningLevel(VERIFICATION_LEVELS[vi], 'verify'),
         fraction: notchPercent(vi, VERIFICATION_LEVELS.length) / 100
       },
       {
         kind: 'explore',
-        name: 'Screen reading',
-        ends: ['Faster', 'Sharper'],
+        name: this.i18n.t('home.tuning.exploreName'),
+        ends: [this.i18n.t('home.tuning.exploreEndFaster'), this.i18n.t('home.tuning.exploreEndSharper')],
         ladder: EXPLORER_MODES,
         index: ei,
-        level: EXPLORER_MODES[ei],
+        level: this.localizeTuningLevel(EXPLORER_MODES[ei], 'explore'),
         fraction: notchPercent(ei, EXPLORER_MODES.length) / 100
       }
     ];
   });
+
+  /** Applies localized copy to a tuning level, falling back to the built-in wording. */
+  private localizeTuningLevel<TId extends string>(
+    level: TuningLevel<TId>,
+    kind: TuningKind
+  ): TuningLevel<TId> {
+    const key = (field: string) => `home.tuning.${kind}.${level.id}.${field}`;
+    const text = (field: string, fallback: string) =>
+      this.i18n.has(key(field)) ? this.i18n.t(key(field)) : fallback;
+    return {
+      id: level.id,
+      label: text('label', level.label),
+      tagline: text('tagline', level.tagline),
+      latency: text('latency', level.latency),
+      runs: level.runs.map((line, i) => text(`runs.${i}`, line)),
+      skips: level.skips?.map((line, i) => text(`skips.${i}`, line)),
+      bestFor: text('bestFor', level.bestFor)
+    };
+  }
 
   public notchFraction(index: number, count: number): number {
     return notchPercent(index, count) / 100;
@@ -351,6 +414,22 @@ export class HomeComponent implements OnInit, OnDestroy {
   public launchingAvd = computed(() => this.systemService.launchingAvd());
   public emulatorLaunchState = computed(() => this.systemService.emulatorLaunchState());
   public isEmulatorLaunching = computed(() => this.systemService.isEmulatorLaunching());
+
+  /** Localized emulator progress text, keyed off the launch stage. */
+  public emulatorStageText = computed(() => {
+    const stage = this.emulatorLaunchState()?.status;
+    const keys: Record<string, string> = {
+      idle: 'home.emulator.stage.idle',
+      starting: 'home.emulator.stage.starting',
+      waiting_for_adb: 'home.emulator.stage.waitingAdb',
+      booting: 'home.emulator.stage.booting',
+      ready: 'home.emulator.stage.ready',
+      failed: 'home.emulator.stage.failed',
+      stopped: 'home.emulator.stage.stopped'
+    };
+    const key = stage ? keys[stage] : undefined;
+    return key ? this.i18n.t(key) : this.i18n.t('home.emulator.initializing');
+  });
   public showLaunchLogs = signal<boolean>(false);
   
   // Probes
@@ -426,16 +505,16 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   public emuHypervisorTitle = computed(() => {
     const os = this.effectiveOs();
-    if (os === 'windows') return 'Enable Windows Hypervisor Platform (WHPX)';
-    if (os === 'darwin') return 'Verify macOS Hypervisor / Install Tools';
-    return 'Enable KVM Hardware Acceleration (Linux)';
+    if (os === 'windows') return this.i18n.t('home.emu.winTitle');
+    if (os === 'darwin') return this.i18n.t('home.emu.macTitle');
+    return this.i18n.t('home.emu.linuxTitle');
   });
 
   public emuHypervisorDesc = computed(() => {
     const os = this.effectiveOs();
-    if (os === 'windows') return 'Enable Windows Hypervisor Platform in PowerShell (Run as Administrator):';
-    if (os === 'darwin') return 'macOS uses native Hypervisor.framework. Install SDK tools via Homebrew (or Studio):';
-    return 'Ensure virtualization permissions are granted to your user account:';
+    if (os === 'windows') return this.i18n.t('home.emu.winDesc');
+    if (os === 'darwin') return this.i18n.t('home.emu.macDesc');
+    return this.i18n.t('home.emu.linuxDesc');
   });
 
   public emuHypervisorCmd = computed(() => {
@@ -538,6 +617,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
 
     this.loadProTuningDefaults();
+    // Restore the last-used console state before wiring the persist effect.
+    this.settingsService.load().subscribe((settings) => {
+      this.applyPersistedSettings(settings);
+      this.settingsHydrated = true;
+    });
     // Initial fetch of system readiness & model configuration
     this.systemService.fetchReadiness().subscribe();
     this.systemService.fetchModelConfigEnv().subscribe();
@@ -555,8 +639,86 @@ export class HomeComponent implements OnInit, OnDestroy {
     window.addEventListener('focus', this.focusListener);
   }
 
+  /** Applies persisted settings to the guide's view state (no network side effects). */
+  private applyPersistedSettings(settings: Record<string, unknown>): void {
+    const str = (key: string): string | undefined =>
+      typeof settings[key] === 'string' ? (settings[key] as string) : undefined;
+
+    const tab = str('ui.active_tab');
+    if (tab === 'launcher' || tab === 'diagnostics') {
+      this.activeTab.set(tab);
+    }
+    const adbTab = str('ui.adb_guide_tab');
+    if (adbTab === 'emulator' || adbTab === 'usb' || adbTab === 'wifi' || adbTab === 'remote') {
+      this.activeAdbGuideTab.set(adbTab);
+    }
+    const emulatorMode = str('ui.emulator_setup_mode');
+    if (emulatorMode === 'studio' || emulatorMode === 'cli') {
+      this.emulatorSetupMode.set(emulatorMode);
+    }
+    const modelMode = str('ui.model_setup_mode');
+    if (modelMode === 'gemini' || modelMode === 'custom') {
+      this.modelSetupMode.set(modelMode);
+      this.systemService.setSkipCredentialsCheck(modelMode === 'custom');
+    }
+    const wifiHost = str('ui.wifi_host');
+    if (wifiHost !== undefined) {
+      this.wifiHost.set(wifiHost);
+    }
+    const wifiPort = str('ui.wifi_port');
+    if (wifiPort !== undefined) {
+      this.wifiPort.set(wifiPort);
+    }
+    const remoteHost = str('ui.remote_adb_host');
+    if (remoteHost !== undefined) {
+      this.remoteAdbHost.set(remoteHost);
+    }
+    const remotePort = str('ui.remote_adb_port');
+    if (remotePort !== undefined) {
+      this.remoteAdbPort.set(remotePort);
+    }
+    if (typeof settings['ui.remember_remote_adb'] === 'boolean') {
+      this.rememberRemoteAdb.set(settings['ui.remember_remote_adb'] as boolean);
+    }
+    if (typeof settings['screen_off'] === 'boolean') {
+      this.screenOff.set(settings['screen_off'] as boolean);
+    }
+    if (typeof settings['device_unlock_pin'] === 'string') {
+      this.unlockPin.set(settings['device_unlock_pin'] as string);
+    }
+  }
+
   ngOnDestroy(): void {
     window.removeEventListener('focus', this.focusListener);
+  }
+
+  /** Try the stored PIN on the current device so the operator can verify it. */
+  public testUnlock(): void {
+    if (this.isTestingUnlock()) {
+      return;
+    }
+    this.isTestingUnlock.set(true);
+    this.unlockTestMessage.set(null);
+    this.http
+      .post<{ ok: boolean; alreadyUnlocked: boolean }>('/api/system/device/unlock', {})
+      .subscribe({
+        next: (res) => {
+          this.isTestingUnlock.set(false);
+          this.unlockTestMessage.set(
+            this.i18n.t(
+              res.ok
+                ? res.alreadyUnlocked
+                  ? 'settings.prefs.unlockAlreadyOpen'
+                  : 'settings.prefs.unlockOk'
+                : 'settings.prefs.unlockFailed'
+            )
+          );
+        },
+        error: () => {
+          this.isTestingUnlock.set(false);
+          this.unlockTestMessage.set(this.i18n.t('settings.prefs.unlockFailed'));
+        }
+      });
   }
 
   public setTab(tab: 'diagnostics' | 'launcher'): void {
@@ -632,12 +794,12 @@ export class HomeComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.isSavingGeminiKey.set(false);
         this.isGeminiKeyEdited.set(false);
-        this.geminiSaveMessage.set(res?.message || '✓ Gemini API key verified & saved successfully.');
+        this.geminiSaveMessage.set(res?.message || this.i18n.t('home.model.geminiSaved'));
         setTimeout(() => this.geminiSaveMessage.set(null), 5000);
       },
       error: (err) => {
         this.isSavingGeminiKey.set(false);
-        this.geminiSaveError.set(err?.error?.detail || err?.message || 'Failed to update Gemini API key.');
+        this.geminiSaveError.set(err?.error?.detail || err?.message || this.i18n.t('home.model.geminiSaveFailed'));
       }
     });
   }
@@ -653,16 +815,16 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.systemService.updateApiKey('google', '', true).subscribe({
         next: (res) => {
           this.isSavingGeminiKey.set(false);
-          this.geminiSaveMessage.set(res?.message || '✓ Gemini API key cleared.');
+          this.geminiSaveMessage.set(res?.message || this.i18n.t('home.model.geminiCleared'));
           setTimeout(() => this.geminiSaveMessage.set(null), 5000);
         },
         error: (err) => {
           this.isSavingGeminiKey.set(false);
-          this.geminiSaveError.set(err?.error?.detail || err?.message || 'Failed to clear Gemini API key.');
+          this.geminiSaveError.set(err?.error?.detail || err?.message || this.i18n.t('home.model.geminiClearFailed'));
         }
       });
     } else {
-      this.geminiSaveMessage.set('✓ Gemini API key cleared.');
+      this.geminiSaveMessage.set(this.i18n.t('home.model.geminiCleared'));
       setTimeout(() => this.geminiSaveMessage.set(null), 3000);
     }
   }
@@ -678,12 +840,12 @@ export class HomeComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.isSavingOcrKey.set(false);
         this.isOcrKeyEdited.set(false);
-        this.ocrSaveMessage.set(res?.message || '✓ Vision OCR API key verified & saved.');
+        this.ocrSaveMessage.set(res?.message || this.i18n.t('home.model.ocrSaved'));
         setTimeout(() => this.ocrSaveMessage.set(null), 5000);
       },
       error: (err) => {
         this.isSavingOcrKey.set(false);
-        this.ocrSaveError.set(err?.error?.detail || err?.message || 'Failed to update Vision OCR key.');
+        this.ocrSaveError.set(err?.error?.detail || err?.message || this.i18n.t('home.model.ocrSaveFailed'));
       }
     });
   }
@@ -699,16 +861,16 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.systemService.updateApiKey('ocr', '', true).subscribe({
         next: (res) => {
           this.isSavingOcrKey.set(false);
-          this.ocrSaveMessage.set(res?.message || '✓ Vision OCR API key cleared.');
+          this.ocrSaveMessage.set(res?.message || this.i18n.t('home.model.ocrCleared'));
           setTimeout(() => this.ocrSaveMessage.set(null), 5000);
         },
         error: (err) => {
           this.isSavingOcrKey.set(false);
-          this.ocrSaveError.set(err?.error?.detail || err?.message || 'Failed to clear Vision OCR key.');
+          this.ocrSaveError.set(err?.error?.detail || err?.message || this.i18n.t('home.model.ocrClearFailed'));
         }
       });
     } else {
-      this.ocrSaveMessage.set('✓ Vision OCR API key cleared.');
+      this.ocrSaveMessage.set(this.i18n.t('home.model.ocrCleared'));
       setTimeout(() => this.ocrSaveMessage.set(null), 3000);
     }
   }
@@ -724,15 +886,15 @@ export class HomeComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.isTestingGeminiKey.set(false);
         if (res?.valid) {
-          this.geminiSaveMessage.set(res?.message || '✓ Gemini API key is valid!');
+          this.geminiSaveMessage.set(res?.message || this.i18n.t('home.model.geminiValid'));
         } else {
-          this.geminiSaveError.set(res?.message || 'Gemini API key verification failed.');
+          this.geminiSaveError.set(res?.message || this.i18n.t('home.model.geminiVerifyFailed'));
         }
         setTimeout(() => this.geminiSaveMessage.set(null), 5000);
       },
       error: (err) => {
         this.isTestingGeminiKey.set(false);
-        this.geminiSaveError.set(err?.error?.detail || err?.message || 'Gemini API key test failed.');
+        this.geminiSaveError.set(err?.error?.detail || err?.message || this.i18n.t('home.model.geminiTestFailed'));
       }
     });
   }
@@ -748,15 +910,15 @@ export class HomeComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.isTestingOcrKey.set(false);
         if (res?.valid) {
-          this.ocrSaveMessage.set(res?.message || '✓ Vision OCR API key is valid!');
+          this.ocrSaveMessage.set(res?.message || this.i18n.t('home.model.ocrValid'));
         } else {
-          this.ocrSaveError.set(res?.message || 'Vision OCR API key verification failed.');
+          this.ocrSaveError.set(res?.message || this.i18n.t('home.model.ocrVerifyFailed'));
         }
         setTimeout(() => this.ocrSaveMessage.set(null), 5000);
       },
       error: (err) => {
         this.isTestingOcrKey.set(false);
-        this.ocrSaveError.set(err?.error?.detail || err?.message || 'Vision OCR API key test failed.');
+        this.ocrSaveError.set(err?.error?.detail || err?.message || this.i18n.t('home.model.ocrTestFailed'));
       }
     });
   }
@@ -829,12 +991,14 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.systemService.restartAdb().subscribe({
       next: (res) => {
         this.adbRestartFeedback.set(
-          res?.restart_result?.skipped ? 'Devices Refreshed ✓' : 'ADB Refreshed ✓'
+          res?.restart_result?.skipped
+            ? this.i18n.t('home.device.devicesRefreshed')
+            : this.i18n.t('home.device.adbRefreshed')
         );
         setTimeout(() => this.adbRestartFeedback.set(null), 2500);
       },
       error: () => {
-        this.adbRestartFeedback.set('Restart Failed');
+        this.adbRestartFeedback.set(this.i18n.t('home.device.restartFailed'));
         setTimeout(() => this.adbRestartFeedback.set(null), 3000);
       }
     });
@@ -842,7 +1006,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   public connectWifiDevice(): void {
     if (this.isRemoteAdbServer()) {
-      this.wifiConnectError.set('Switch to local ADB before connecting a Wireless ADB device.');
+      this.wifiConnectError.set(this.i18n.t('home.wifi.errRemote'));
       return;
     }
     const host = this.wifiHost().trim();
@@ -850,7 +1014,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     const port = parseInt(portStr, 10) || 5555;
 
     if (!host) {
-      this.wifiConnectError.set('Please enter a valid IP address.');
+      this.wifiConnectError.set(this.i18n.t('home.wifi.errInvalidIp'));
       return;
     }
 
@@ -863,15 +1027,15 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.isConnectingWifi.set(false);
         const cr = res?.connect_result;
         if (cr?.success) {
-          this.wifiConnectMessage.set(`Connected to ${host}:${port}!`);
+          this.wifiConnectMessage.set(this.i18n.t('home.wifi.connectedTo', { host, port }));
           setTimeout(() => this.wifiConnectMessage.set(null), 4000);
         } else {
-          this.wifiConnectError.set(cr?.message || 'Connection failed. Please check phone IP & Wi-Fi.');
+          this.wifiConnectError.set(cr?.message || this.i18n.t('home.wifi.errConnectFailed'));
         }
       },
       error: (err) => {
         this.isConnectingWifi.set(false);
-        this.wifiConnectError.set(err?.error?.detail || 'Failed to connect. Please check adb connection.');
+        this.wifiConnectError.set(err?.error?.detail || this.i18n.t('home.wifi.errConnectFailedShort'));
       }
     });
   }
@@ -881,11 +1045,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     const port = Number(this.remoteAdbPort().trim());
 
     if (!host) {
-      this.remoteAdbError.set('Enter the host name or IP address of the ADB server.');
+      this.remoteAdbError.set(this.i18n.t('home.remote.errNoHost'));
       return;
     }
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      this.remoteAdbError.set('Enter a port between 1 and 65535.');
+      this.remoteAdbError.set(this.i18n.t('home.remote.errBadPort'));
       return;
     }
 
@@ -910,7 +1074,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       error: error => {
         this.isConnectingRemoteAdb.set(false);
         this.remoteAdbError.set(
-          error?.error?.detail || 'Unable to test the ADB server endpoint.'
+          error?.error?.detail || this.i18n.t('home.remote.errTestFailed')
         );
       }
     });
@@ -919,7 +1083,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   public activateRemoteAdbServer(): void {
     const tested = this.remoteAdbProbeResult();
     if (!tested?.success) {
-      this.remoteAdbError.set('Test the endpoint before using it.');
+      this.remoteAdbError.set(this.i18n.t('home.remote.errTestFirst'));
       return;
     }
 
@@ -944,7 +1108,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       error: error => {
         this.isActivatingRemoteAdb.set(false);
         this.remoteAdbError.set(
-          error?.error?.detail || 'Unable to use the ADB server endpoint.'
+          error?.error?.detail || this.i18n.t('home.remote.errUseFailed')
         );
       }
     });
@@ -979,7 +1143,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       error: error => {
         this.isSwitchingToLocalAdb.set(false);
         this.remoteAdbError.set(
-          error?.error?.detail || 'Unable to switch back to the local ADB server.'
+          error?.error?.detail || this.i18n.t('home.remote.errSwitchLocalFailed')
         );
       }
     });
@@ -1043,8 +1207,20 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.shuffleOffset.update(v => v + 3);
   }
 
+  /** Localized title/description/tag for a suggestion, falling back to the raw data. */
+  protected taskText(item: SmartSuggestion, field: 'title' | 'description' | 'tag'): string {
+    const key = `tasks.${item.id}.${field}`;
+    return this.i18n.has(key) ? this.i18n.t(key) : item[field];
+  }
+
+  /** Localized app display name, falling back to the registry name. */
+  protected appName(app: AppReference): string {
+    const key = `tasks.app.${app.pkg}`;
+    return this.i18n.has(key) ? this.i18n.t(key) : app.name;
+  }
+
   public getAppNamesDisplay(apps: AppReference[]): string {
-    return apps.map(a => a.name).join(' + ');
+    return apps.map(a => this.appName(a)).join(' + ');
   }
 
   public applySuggestion(item: SmartSuggestion): void {
@@ -1069,12 +1245,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   public runTask(): void {
     const goal = this.taskGoal().trim();
     if (!goal) {
-      this.errorMessage.set('Please enter a task goal before running.');
+      this.errorMessage.set(this.i18n.t('home.launcher.errNoGoal'));
       return;
     }
 
     if (!this.isReady()) {
-      this.errorMessage.set('System prerequisites are not satisfied. Please review System Setup first.');
+      this.errorMessage.set(this.i18n.t('home.launcher.errNotReady'));
       this.activeTab.set('diagnostics');
       return;
     }
@@ -1103,7 +1279,7 @@ export class HomeComponent implements OnInit, OnDestroy {
           console.error('Failed to submit task from home page:', err);
           this.isSubmitting.set(false);
           this.errorMessage.set(
-            err?.error?.detail || 'Failed to submit task. Please check server connection.'
+            err?.error?.detail || this.i18n.t('home.launcher.errSubmitFailed')
           );
         }
       });

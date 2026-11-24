@@ -260,31 +260,32 @@ export function getActionTargetText(action: any): string {
 }
 
 /**
- * Get input label for Android action
+ * Get the i18n key of the input label for an Android action
+ * (translate with `i18n.t()`).
  */
 export function getActionInputLabel(action: any): string {
   const act = getActionObject(action);
-  if (!act) return 'Input';
+  if (!act) return 'stream.action.inputLabel.input';
   const name = (act.name || act.action || '').toLowerCase();
   if (name.includes('delay') || name.includes('wait')) {
-    return 'Duration';
+    return 'stream.action.inputLabel.duration';
   }
   if (name === 'swipe' || name === 'scroll' || name === 'drag' || name === 'drag_and_drop') {
     const actObj = getActionObject(action);
     const args = actObj?.args && typeof actObj.args === 'object' ? actObj.args : {};
     const dir = actObj?.direction || actObj?.gesture || args.direction || args.gesture || (typeof args.action === 'string' ? args.action : '') || (typeof actObj?.action === 'string' && actObj.action !== name ? actObj.action : '');
     if (dir && isPureDirectionString(dir)) {
-      return 'Direction';
+      return 'stream.action.inputLabel.direction';
     }
-    return 'Input';
+    return 'stream.action.inputLabel.input';
   }
   if (name === 'press_key' || name.includes('key')) {
-    return 'Key';
+    return 'stream.action.inputLabel.key';
   }
   if (name === 'input_text' || name.includes('input')) {
-    return 'Input Text';
+    return 'stream.action.inputLabel.inputText';
   }
-  return 'Input';
+  return 'stream.action.inputLabel.input';
 }
 
 /**

@@ -77,20 +77,46 @@ try:
     from admin_console.database.repositories.session_repository import session_repo
     from admin_console.database.repositories.step_repository import step_repo
     from admin_console.database.repositories.trace_repository import trace_repo
-    from admin_console.routers import media, replay, sessions, steps, stream, system, tasks
+    from admin_console.routers import (
+        apps,
+        automations,
+        media,
+        notifications,
+        replay,
+        sessions,
+        steps,
+        stream,
+        system,
+        tasks,
+    )
     from admin_console.routers.replay import replay_manager
+    from admin_console.services.automation_scheduler import automation_scheduler
     from admin_console.services.ipc_service import ipc_service
     from admin_console.services.media_service import media_service
     from admin_console.services.model_service import model_service
+    from admin_console.services.notification_watcher import notification_watcher
     from admin_console.services.task_queue_service import task_queue_service
 except ImportError:
     from apps.admin_console.core.security import SameOriginBoundaryMiddleware
     from apps.admin_console.core.state import state
     from apps.admin_console.database.repositories.session_repository import session_repo
-    from apps.admin_console.routers import media, replay, sessions, steps, stream, system, tasks
+    from apps.admin_console.routers import (
+        apps,
+        automations,
+        media,
+        notifications,
+        replay,
+        sessions,
+        steps,
+        stream,
+        system,
+        tasks,
+    )
     from apps.admin_console.routers.replay import replay_manager
+    from apps.admin_console.services.automation_scheduler import automation_scheduler
     from apps.admin_console.services.ipc_service import ipc_service
     from apps.admin_console.services.model_service import model_service
+    from apps.admin_console.services.notification_watcher import notification_watcher
     from apps.admin_console.services.task_queue_service import task_queue_service
 
 # Initialize language server synchronization address
@@ -159,6 +185,12 @@ async def on_startup():
 
     await ipc_service.start_server()
     state.worker_task = asyncio.create_task(task_queue_service.queue_worker())
+    # Scheduler for persisted automations (daily / interval / watch triggers).
+    # Runs beside the queue worker and only enqueues goals when devices are free.
+    state.automation_scheduler_task = asyncio.create_task(automation_scheduler.start())
+    # Event source for `notification` triggers: polls the shade over adb and
+    # dispatches matching automations itself.
+    state.notification_watcher_task = asyncio.create_task(notification_watcher.start())
 
 
 async def on_shutdown():
@@ -180,6 +212,12 @@ async def on_shutdown():
         except (asyncio.CancelledError, TimeoutError):
             pass
     state.worker_task = None
+
+    # Stop the automation scheduler loop before tearing down the queue.
+    await automation_scheduler.stop()
+    state.automation_scheduler_task = None
+    await notification_watcher.stop()
+    state.notification_watcher_task = None
 
     # Cancel in-flight run coroutines and wait for their finalizers (DB status,
     # session_ended broadcast, trace sync, recording recovery) to run.
@@ -224,6 +262,9 @@ app.include_router(steps.router)
 app.include_router(tasks.router)
 app.include_router(replay.router)
 app.include_router(system.router)
+app.include_router(automations.router)
+app.include_router(notifications.router)
+app.include_router(apps.router)
 
 # Mount cloud gateway router for Frappe / Cloud integration if present
 try:

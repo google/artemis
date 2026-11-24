@@ -91,6 +91,13 @@ export function tuningLabel(kind: 'verify' | 'explore', id: string | null | unde
   return EXPLORER_MODES[levelIndex(EXPLORER_MODES, id, DEFAULT_EXPLORER_MODE)].label;
 }
 
+/** Ladder id for a tuning value, falling back to the ladder default. */
+export function tuningId(kind: 'verify' | 'explore', id: string | null | undefined): string {
+  return kind === 'verify'
+    ? VERIFICATION_LEVELS[levelIndex(VERIFICATION_LEVELS, id, DEFAULT_VERIFICATION_LEVEL)].id
+    : EXPLORER_MODES[levelIndex(EXPLORER_MODES, id, DEFAULT_EXPLORER_MODE)].id;
+}
+
 /**
  * Reads `run_tuning` out of a session's `device_info` (which the sessions API
  * returns either as a JSON string or an already-parsed object).

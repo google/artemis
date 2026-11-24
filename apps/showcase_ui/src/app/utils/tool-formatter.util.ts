@@ -1043,29 +1043,29 @@ export function getToolTargetText(tool: any): string {
 }
 
 /**
- * Get input label for tools
+ * Get the i18n key of the input label for a tool (translate with `i18n.t()`).
  */
 export function getToolInputLabel(tool: any): string {
-  if (!tool || !tool.name) return 'Input';
+  if (!tool || !tool.name) return 'stream.action.inputLabel.input';
   const name = tool.name.toLowerCase().replace(/^(_)?exec_/, '');
   if (name === 'wait_for_delay' || name === 'wait_delay' || name === 'delay' || name === 'wait') {
-    return 'Duration';
+    return 'stream.action.inputLabel.duration';
   }
   if (name === 'swipe' || name === 'scroll' || name === 'drag' || name === 'drag_and_drop') {
     const args = getToolArgs(tool);
     const dir = args.direction || args.gesture || (typeof args.action === 'string' ? args.action : '');
     if (dir && isPureDirectionString(dir)) {
-      return 'Direction';
+      return 'stream.action.inputLabel.direction';
     }
-    return 'Input';
+    return 'stream.action.inputLabel.input';
   }
   if (name === 'press_key' || name === 'press_home' || name === 'press_back') {
-    return 'Key';
+    return 'stream.action.inputLabel.key';
   }
   if (name === 'input_text' || name === 'input') {
-    return 'Input Text';
+    return 'stream.action.inputLabel.inputText';
   }
-  return 'Input';
+  return 'stream.action.inputLabel.input';
 }
 
 /**

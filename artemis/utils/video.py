@@ -67,16 +67,12 @@ def build_scrcpy_record_command(
     and the recorded track still carries the real frame content. When
     ``turn_screen_off`` is ``None`` the value is read from the
     ``ARTEMIS_SCREEN_OFF`` environment variable (set by the console settings),
-    which defaults to off so an existing setup records exactly as before unless
-    the operator opts in.
+    defaulting to on.
     """
     if turn_screen_off is None:
-        turn_screen_off = os.getenv("ARTEMIS_SCREEN_OFF", "0").strip().lower() not in {
-            "0",
-            "false",
-            "no",
-            "off",
-        }
+        turn_screen_off = (
+            os.getenv("ARTEMIS_SCREEN_OFF", "1").strip().lower() not in {"0", "false", "no", "off"}
+        )
     command = [
         scrcpy_executable,
         "--serial",
