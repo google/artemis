@@ -24,11 +24,11 @@ limitations under the License.
         class="vscode-tab-btn"
         [class.active]="isTaskDropdownOpen()"
         (click)="toggleTaskDropdown($event)"
-        title="Task Queue"
-        aria-label="Task Queue"
+        [title]="i18n.t('stream.queue.title')"
+        [attr.aria-label]="i18n.t('stream.queue.title')"
         >
         <span class="material-symbols-outlined tab-icon">list_alt</span>
-        <span class="tab-label">Task Queue</span>
+        <span class="tab-label">{{ i18n.t('stream.queue.title') }}</span>
       </button>
       <button
         #notesOrigin="cdkOverlayOrigin"
@@ -36,11 +36,11 @@ limitations under the License.
         class="vscode-tab-btn"
         [class.active]="isNotesDropdownOpen()"
         (click)="toggleNotesDropdown($event)"
-        title="Notes & Plans"
-        aria-label="Notes & Plans"
+        [title]="i18n.t('stream.notes.title')"
+        [attr.aria-label]="i18n.t('stream.notes.title')"
         >
         <span class="material-symbols-outlined tab-icon">description</span>
-        <span class="tab-label">Notes & Plans</span>
+        <span class="tab-label">{{ i18n.t('stream.notes.title') }}</span>
       </button>
     </div>
 
@@ -57,15 +57,15 @@ limitations under the License.
       <div class="vscode-dropdown-menu task-dropdown">
         <div class="popover-title-header">
           <span class="material-symbols-outlined">list_alt</span>
-          <span>Task Queue</span>
+          <span>{{ i18n.t('stream.queue.title') }}</span>
         </div>
         <div class="dropdown-section-label">
           <span class="material-symbols-outlined icon-bolt">bolt</span>
-          <span>Active Queue ({{ activeQueue().length }})</span>
+          <span>{{ i18n.t('stream.queue.active', {count: activeQueue().length}) }}</span>
         </div>
         @if (activeQueue().length === 0) {
           <div class="dropdown-empty-state">
-            No active or queued tasks
+            {{ i18n.t('stream.queue.empty') }}
           </div>
         }
         @for (session of activeQueue(); track trackSession($index, session)) {
@@ -80,11 +80,11 @@ limitations under the License.
                 @if (getTaskStatus(session) === 'running') {
                   <span class="status-dot"></span>
                 }
-                {{ getTaskStatus(session) | uppercase }}
+                {{ i18n.t('stream.status.' + getTaskStatus(session)) }}
               </span>
               <div class="item-header-actions">
                 @if (getDeviceSerial(session)) {
-                  <span class="item-device" [title]="'Device: ' + getDeviceSerial(session)">
+                  <span class="item-device" [title]="i18n.t('stream.task.device', {device: getDeviceSerial(session)})">
                     <span class="material-symbols-outlined device-icon">phone_android</span>
                     <span class="device-name">{{ getDeviceSerial(session) }}</span>
                   </span>
@@ -98,8 +98,8 @@ limitations under the License.
                     type="button"
                     class="btn-stop-card"
                     (click)="stopTask(session.session_id, $event)"
-                    title="Stop this task"
-                    aria-label="Stop this task"
+                    [title]="i18n.t('stream.task.stop')"
+                    [attr.aria-label]="i18n.t('stream.task.stop')"
                     >
                     <span class="material-symbols-outlined">stop_circle</span>
                   </button>
@@ -109,8 +109,8 @@ limitations under the License.
                     type="button"
                     class="btn-delete-card"
                     (click)="deleteTask(session.session_id, $event)"
-                    title="Delete this task"
-                    aria-label="Delete this task"
+                    [title]="i18n.t('stream.task.delete')"
+                    [attr.aria-label]="i18n.t('stream.task.delete')"
                     >
                     <span class="material-symbols-outlined">delete</span>
                   </button>
@@ -118,21 +118,21 @@ limitations under the License.
               </div>
             </div>
             <div class="item-goal" title="{{ session.initial_goal }}">
-              {{ session.initial_goal || 'Unnamed Task' }}
+              {{ session.initial_goal || i18n.t('stream.task.untitled') }}
             </div>
             <div class="item-footer">
-              <span class="item-id" [title]="session.session_id">ID: {{ session.session_id }}</span>
+              <span class="item-id" [title]="session.session_id">{{ i18n.t('stream.task.id', {id: session.session_id}) }}</span>
               <span class="item-date">{{ session.start_time * 1000 | date:'MM/dd/yy' }}</span>
             </div>
           </div>
         }
         <div class="dropdown-section-label history-label">
           <span class="material-symbols-outlined icon-history">history</span>
-          <span>Past Runs & History ({{ historyTasks().length }})</span>
+          <span>{{ i18n.t('stream.queue.history', {count: historyTasks().length}) }}</span>
         </div>
         @if (historyTasks().length === 0) {
           <div class="dropdown-empty-state">
-            No past task history
+            {{ i18n.t('stream.queue.emptyHistory') }}
           </div>
         }
         <div class="dropdown-history-list">
@@ -148,11 +148,11 @@ limitations under the License.
                   @if (getTaskStatus(session) === 'running') {
                     <span class="status-dot"></span>
                   }
-                  {{ getTaskStatus(session) | uppercase }}
+                  {{ i18n.t('stream.status.' + getTaskStatus(session)) }}
                 </span>
                 <div class="item-header-actions">
                   @if (getDeviceSerial(session)) {
-                    <span class="item-device" [title]="'Device: ' + getDeviceSerial(session)">
+                    <span class="item-device" [title]="i18n.t('stream.task.device', {device: getDeviceSerial(session)})">
                       <span class="material-symbols-outlined device-icon">phone_android</span>
                       <span class="device-name">{{ getDeviceSerial(session) }}</span>
                     </span>
@@ -166,8 +166,8 @@ limitations under the License.
                       type="button"
                       class="btn-delete-card"
                       (click)="deleteTask(session.session_id, $event)"
-                      title="Delete this task"
-                      aria-label="Delete this task"
+                      [title]="i18n.t('stream.task.delete')"
+                      [attr.aria-label]="i18n.t('stream.task.delete')"
                       >
                       <span class="material-symbols-outlined">delete</span>
                     </button>
@@ -175,10 +175,10 @@ limitations under the License.
                 </div>
               </div>
               <div class="item-goal" title="{{ session.initial_goal }}">
-                {{ session.initial_goal || 'Unnamed Task' }}
+                {{ session.initial_goal || i18n.t('stream.task.untitled') }}
               </div>
               <div class="item-footer">
-                <span class="item-id" [title]="session.session_id">ID: {{ session.session_id }}</span>
+                <span class="item-id" [title]="session.session_id">{{ i18n.t('stream.task.id', {id: session.session_id}) }}</span>
                 <span class="item-date">{{ session.start_time * 1000 | date:'MM/dd/yy' }}</span>
               </div>
             </div>
@@ -200,7 +200,7 @@ limitations under the License.
       <div class="vscode-dropdown-menu notes-dropdown">
         <div class="popover-title-header">
           <span class="material-symbols-outlined">description</span>
-          <span>Notes & Plans</span>
+          <span>{{ i18n.t('stream.notes.title') }}</span>
         </div>
         <!-- Notes Selector / Pills (Shown if there are note files) -->
         @if (noteKeys().length > 1) {
@@ -222,7 +222,7 @@ limitations under the License.
         @if (noteKeys().length === 0) {
           <div class="dropdown-empty-state">
             <span class="material-symbols-outlined empty-icon">description</span>
-            <span>No notes available for this session.</span>
+            <span>{{ i18n.t('stream.notes.empty') }}</span>
           </div>
         }
         <!-- Rich Notes Content Viewer -->
@@ -307,7 +307,7 @@ limitations under the License.
                             [style.margin-left.px]="(check.indent > 2 ? (check.indent - 2) * 12 : 0)"
                             >
                             <div class="card-header">
-                              <span class="card-tag" [class.assert]="check.checkKind === 'assert'">{{ check.checkKind || 'verify' }}{{ check.atEnd ? ' @end' : '' }}</span>
+                              <span class="card-tag" [class.assert]="check.checkKind === 'assert'">{{ check.checkKind || i18n.t('stream.check.tag.verify') }}{{ check.atEnd ? ' ' + i18n.t('stream.check.atEnd') : '' }}</span>
                             </div>
                             <div class="card-body">
                               @for (seg of check.segments; track seg) {
@@ -332,7 +332,7 @@ limitations under the License.
                   @if (line.type === 'verify' || line.type === 'finding') {
                     <div class="verification-card standalone" [ngClass]="line.type" [style.margin-left.px]="line.indent * 12">
                       <div class="card-header">
-                        <span class="card-tag" [class.assert]="line.checkKind === 'assert'">{{ line.checkKind || 'verify' }}{{ line.atEnd ? ' @end' : '' }}</span>
+                        <span class="card-tag" [class.assert]="line.checkKind === 'assert'">{{ line.checkKind || i18n.t('stream.check.tag.verify') }}{{ line.atEnd ? ' ' + i18n.t('stream.check.atEnd') : '' }}</span>
                       </div>
                       <div class="card-body">
                         @for (seg of line.segments; track seg) {
@@ -402,7 +402,7 @@ limitations under the License.
           (click)="toggleRunInfo($event)"
           >
           <span class="material-symbols-outlined model-icon">{{ getModelIcon(model.name) }}</span>
-          <span class="model-label">Architecture:</span>
+          <span class="model-label">{{ i18n.t('stream.model.architecture') }}</span>
           <span class="model-name">{{ getModelDisplayName(model.name) }}</span>
         </button>
 
@@ -415,7 +415,7 @@ limitations under the License.
           (backdropClick)="isRunInfoOpen.set(false)"
           [cdkConnectedOverlayPositions]="dropdownPositions"
         >
-          <div class="vscode-dropdown-menu run-info-dropdown" role="dialog" aria-label="Run info">
+          <div class="vscode-dropdown-menu run-info-dropdown" role="dialog" [attr.aria-label]="i18n.t('stream.runInfo.title')">
             <div class="run-info-header">
               <span class="material-symbols-outlined" [class.is-pro]="runInfoIsPro()">{{ getModelIcon(model.name) }}</span>
               <span class="run-info-title">{{ getModelDisplayName(model.name) }}</span>
@@ -425,16 +425,16 @@ limitations under the License.
             </div>
 
             <div class="run-info-row">
-              <span class="run-info-label">Elapsed</span>
+              <span class="run-info-label">{{ i18n.t('stream.runInfo.elapsed') }}</span>
               <span class="run-info-value">{{ runInfoElapsed() }}</span>
             </div>
 
             <div class="run-info-row">
-              <span class="run-info-label">Tokens</span>
+              <span class="run-info-label">{{ i18n.t('stream.runInfo.tokens') }}</span>
               @if (runUsage(); as usage) {
                 <span class="run-info-value">
                   {{ formatRunTokens(usage.total_tokens) }}
-                  <span class="run-info-sub">{{ formatRunTokens(usage.prompt_tokens) }} in · {{ formatRunTokens(usage.completion_tokens) }} out</span>
+                  <span class="run-info-sub">{{ i18n.t('stream.runInfo.tokensBreakdown', { input: formatRunTokens(usage.prompt_tokens), output: formatRunTokens(usage.completion_tokens) }) }}</span>
                 </span>
               } @else {
                 <span class="run-info-value is-muted">—</span>
@@ -443,11 +443,11 @@ limitations under the License.
 
             <div class="run-info-row is-stacked">
               <div class="run-info-line">
-                <span class="run-info-label">Context</span>
+                <span class="run-info-label">{{ i18n.t('stream.runInfo.context') }}</span>
                 @if (runInfoContextPercent() !== null) {
                   <span class="run-info-value">
                     {{ runInfoContextPercent() }}%
-                    <span class="run-info-sub-inline">of {{ formatRunTokens(runUsage()?.operator_context_window_tokens) }}</span>
+                    <span class="run-info-sub-inline">{{ i18n.t('stream.runInfo.ofTotal', { total: formatRunTokens(runUsage()?.operator_context_window_tokens) }) }}</span>
                   </span>
                 } @else {
                   <span class="run-info-value is-muted">—</span>
@@ -464,15 +464,15 @@ limitations under the License.
 
             @if (runInfoIsPro()) {
               <div class="run-info-row">
-                <span class="run-info-label">Result check</span>
+                <span class="run-info-label">{{ i18n.t('stream.runInfo.resultCheck') }}</span>
                 <span class="run-info-value">{{ runTuningLabel('verify', runInfoTuning()?.verification_level) }}</span>
               </div>
               <div class="run-info-row">
-                <span class="run-info-label">Screen reading</span>
+                <span class="run-info-label">{{ i18n.t('stream.runInfo.screenReading') }}</span>
                 <span class="run-info-value">{{ runTuningLabel('explore', runInfoTuning()?.explorer_mode) }}</span>
               </div>
             } @else {
-              <div class="run-info-note">No extra settings for Flash.</div>
+              <div class="run-info-note">{{ i18n.t('stream.runInfo.noFlashSettings') }}</div>
             }
           </div>
         </ng-template>
@@ -520,22 +520,22 @@ limitations under the License.
           </span>
         }
         @if (agentService.isCurrentSessionRunning()) {
-          <span class="btn-text">Recording...</span>
+          <span class="btn-text">{{ i18n.t('stream.recording.recording') }}</span>
         }
         @if (!agentService.isCurrentSessionRunning() && agentService.currentSessionRecordingStatus() === 'processing') {
-          <span class="btn-text">Preparing...</span>
+          <span class="btn-text">{{ i18n.t('stream.recording.preparing') }}</span>
         }
         @if (!agentService.isCurrentSessionRunning() && agentService.currentSessionRecordingStatus() !== 'processing' && agentService.currentSessionVideoUrl()) {
-          <span class="btn-text">Play Recording</span>
+          <span class="btn-text">{{ i18n.t('stream.recording.play') }}</span>
         }
         @if (!agentService.isCurrentSessionRunning() && agentService.currentSessionRecordingStatus() !== 'processing' && !agentService.currentSessionVideoUrl() && agentService.hasCurrentSessionStepFrames()) {
-          <span class="btn-text">Step Replay</span>
+          <span class="btn-text">{{ i18n.t('stream.recording.stepReplay') }}</span>
         }
         @if (!agentService.isCurrentSessionRunning() && agentService.currentSessionRecordingStatus() !== 'processing' && !agentService.currentSessionVideoUrl() && !agentService.hasCurrentSessionStepFrames() && agentService.currentSessionRecordingStatus() === 'failed') {
-          <span class="btn-text">Recording Failed</span>
+          <span class="btn-text">{{ i18n.t('stream.recording.failed') }}</span>
         }
         @if (!agentService.isCurrentSessionRunning() && agentService.currentSessionRecordingStatus() !== 'processing' && !agentService.currentSessionVideoUrl() && !agentService.hasCurrentSessionStepFrames() && agentService.currentSessionRecordingStatus() !== 'failed') {
-          <span class="btn-text">Screen Recording</span>
+          <span class="btn-text">{{ i18n.t('stream.recording.label') }}</span>
         }
         @if (agentService.isCurrentSessionRunning()) {
           <span class="video-pulse-dot red"></span>
@@ -554,15 +554,15 @@ limitations under the License.
     @if (agentService.isSessionContentLoading()) {
       <div class="session-loading-state" aria-live="polite">
         <span class="material-symbols-outlined spin-animation">progress_activity</span>
-        <span>Loading run history...</span>
+        <span>{{ i18n.t('stream.loading.history') }}</span>
       </div>
     }
 
     @if (!agentService.isSessionContentLoading() && consolidatedBlocks().length === 0 && !showPlanningLoader() && startupWorkItems().length === 0) {
       <div class="empty-state">
         <div class="empty-icon"><span class="material-symbols-outlined">sensors</span></div>
-        <h3>No Stream Activity Selected</h3>
-        <p>Please select a session from the Task List on the right to view its real-time log payloads.</p>
+        <h3>{{ i18n.t('stream.empty.title') }}</h3>
+        <p>{{ i18n.t('stream.empty.hint') }}</p>
       </div>
     }
 
@@ -572,9 +572,9 @@ limitations under the License.
         @if (startupWorkItems().length > 0) {
           <div class="phase-container startup-phase" aria-live="polite">
             <div class="phase-header first-phase">
-              <span class="phase-worked-time">Worked for {{ startupPreparationDuration() }}s</span>
+              <span class="phase-worked-time">{{ i18n.t('stream.phase.workedFor', { seconds: startupPreparationDuration() }) }}</span>
             </div>
-            <div class="phase-body" aria-label="Task startup progress">
+            <div class="phase-body" [attr.aria-label]="i18n.t('stream.startup.progress')">
               <div class="block-item type-stream">
                 <div class="step-body">
                   <div class="step-actions-container">
@@ -584,7 +584,7 @@ limitations under the License.
                           <span class="stream-status-dot" [class.streaming]="item.isActive"></span>
                           <div class="llm-retry-note-text">
                             <span class="llm-retry-status-line">
-                              {{ item.message }} · {{ item.isActive ? 'Waiting ' : 'Waited ' }}{{ item.elapsed }}
+                              {{ i18n.t(item.message) }} · {{ i18n.t(item.isActive ? 'stream.startup.waiting' : 'stream.startup.waited', { elapsed: item.elapsed }) }}
                             </span>
                           </div>
                         </div>
@@ -603,7 +603,7 @@ limitations under the License.
                 class="phase-header"
                 [class.first-phase]="first && startupWorkItems().length === 0"
                 >
-                <span class="phase-worked-time">{{ isCheckerPhase(phase) ? 'Checked' : 'Worked' }} for {{ phase.durationSeconds }}s</span>
+                <span class="phase-worked-time">{{ i18n.t(isCheckerPhase(phase) ? 'stream.phase.checkedFor' : 'stream.phase.workedFor', { seconds: phase.durationSeconds }) }}</span>
                 @if (phase.tokens) {
                   <span class="phase-token-usage" [title]="getTokenTooltip(phase)">
                     <span class="token-dot">·</span>
@@ -661,7 +661,7 @@ limitations under the License.
                                   [class.collapsed]="isCheckerSegmentCollapsed(block, itemIdx)">
                                   <div class="details-summary" (click)="toggleCheckerSegment(block, itemIdx)">
                                     <span class="stream-status-dot" [class.streaming]="isCheckerSegmentRunning(block, itemIdx) && !isCheckerSegmentResetNotice(item)" [class.resetting]="isCheckerSegmentResetNotice(item)"></span>
-                                    <span class="header-label">{{ isCheckerSegmentResetNotice(item) ? getCheckerSegmentResetMessage(item) : 'Thought' }}</span>
+                                    <span class="header-label">{{ isCheckerSegmentResetNotice(item) ? getCheckerSegmentResetMessage(item) : i18n.t('stream.label.thought') }}</span>
                                   </div>
                                   @if (item.data.text && item.data.text.trim()) {
                                     <div class="details-content-wrapper">
@@ -689,7 +689,7 @@ limitations under the License.
                                     [class.is-running]="isCheckerSegmentRunning(block, itemIdx)">
                                     <div class="report-header">
                                       <span class="stream-status-dot" [class.streaming]="isCheckerSegmentRunning(block, itemIdx)"></span>
-                                      <span class="header-label">Work</span>
+                                      <span class="header-label">{{ i18n.t('stream.label.work') }}</span>
                                     </div>
                                     <div class="report-content stream-box">
                                       <div class="stream-text" [innerHTML]="renderMarkdown(item.data.text, block.id + '-seg-' + itemIdx)"></div>
@@ -718,7 +718,7 @@ limitations under the License.
                                     [class.collapsed]="collapsedStreams().has(block.data.execution_id || block.data.step_id || block.id)">
                                     <div class="details-summary" (click)="toggleCollapse(block.data.execution_id || block.data.step_id || block.id)">
                                       <span class="stream-status-dot" [class.streaming]="isBlockRunning(block)"></span>
-                                      <span class="header-label">Thought</span>
+                                      <span class="header-label">{{ i18n.t('stream.label.thought') }}</span>
                                     </div>
                                     @if (getStreamDisplayText(block.id + '-native', item.data.text)) {
                                       <div class="details-content-wrapper">
@@ -750,7 +750,7 @@ limitations under the License.
                                     [class.is-running]="isBlockRunning(block)">
                                     <div class="report-header">
                                       <span class="stream-status-dot" [class.streaming]="isBlockRunning(block)"></span>
-                                      <span class="header-label">Work</span>
+                                      <span class="header-label">{{ i18n.t('stream.label.work') }}</span>
                                     </div>
                                     @if (getStreamDisplayText(block.id, item.data.text)) {
                                       <div class="report-content stream-box">
@@ -772,13 +772,13 @@ limitations under the License.
                                       {{ getReportStatusValue(item.data) === 'failed' ? 'cancel' : 'task_alt' }}
                                     </span>
                                     <span class="action-title">
-                                      {{ getReportStatusValue(item.data) === 'failed' ? 'Task Execution Failed' : 'Task Completed' }}
+                                      {{ getReportStatusValue(item.data) === 'failed' ? i18n.t('stream.report.failed') : i18n.t('stream.report.completed') }}
                                     </span>
                                     <span class="action-status-badge" [class.is-failed]="getReportStatusValue(item.data) === 'failed'" [class.is-completed]="getReportStatusValue(item.data) !== 'failed'">
                                       <span class="material-symbols-outlined status-icon">
                                         {{ getReportStatusValue(item.data) === 'failed' ? 'error' : 'check_circle' }}
                                       </span>
-                                      {{ getReportStatusValue(item.data) === 'failed' ? 'Failed' : 'Completed' }}
+                                      {{ getReportStatusValue(item.data) === 'failed' ? i18n.t('stream.status.failed') : i18n.t('stream.status.completed') }}
                                     </span>
                                     <span class="action-expand-icon material-symbols-outlined">
                                       {{ isActionExpanded('action-' + block.id + '-' + itemIdx) ? 'expand_less' : 'expand_more' }}
@@ -788,7 +788,7 @@ limitations under the License.
                                   @if (!isActionExpanded('action-' + block.id + '-' + itemIdx) && getReportStatusExplanation(item.data)) {
                                     <div class="action-card-body">
                                       <div class="action-detail-row">
-                                        <span class="detail-label">Summary:</span>
+                                        <span class="detail-label">{{ i18n.t('stream.report.summary') }}</span>
                                         <span class="detail-value">"{{ getReportStatusExplanation(item.data) }}"</span>
                                       </div>
                                     </div>
@@ -799,7 +799,7 @@ limitations under the License.
                                       <div class="expanded-grid">
                                         @if (getReportStatusExplanation(item.data); as expText) {
                                           <div class="grid-item full-width">
-                                            <span class="grid-label">Report & Findings</span>
+                                            <span class="grid-label">{{ i18n.t('stream.report.findings') }}</span>
                                             <span class="grid-value report-markdown-body" [innerHTML]="renderMarkdown(expText, 'report-' + block.id + '-' + itemIdx)"></span>
                                           </div>
                                         }
@@ -809,20 +809,20 @@ limitations under the License.
                                         <div class="expanded-screenshots-container">
                                           @if (getStepPreImageUrl(block.data, item.data)) {
                                             <div class="screenshot-column">
-                                              <span class="screenshot-label">Final Verified State</span>
+                                              <span class="screenshot-label">{{ i18n.t('stream.report.finalState') }}</span>
                                               <div class="image-wrapper" (click)="openImageModal(getStepPreImageUrl(block.data, item.data)!, item.data, $event)">
                                                 <div class="img-relative-box">
-                                                  <img [src]="getStepPreImageUrl(block.data, item.data)" alt="Final Screen Screenshot" />
+                                                  <img [src]="getStepPreImageUrl(block.data, item.data)" [attr.alt]="i18n.t('stream.alt.finalScreenshot')" />
                                                 </div>
                                               </div>
                                             </div>
                                           }
                                           @if (getStepPostImageUrl(block.data, item.data)) {
                                             <div class="screenshot-column">
-                                              <span class="screenshot-label">Post Verification</span>
+                                              <span class="screenshot-label">{{ i18n.t('stream.report.postVerification') }}</span>
                                               <div class="image-wrapper" (click)="openImageModal(getStepPostImageUrl(block.data, item.data)!, null, $event)">
                                                 <div class="img-relative-box">
-                                                  <img [src]="getStepPostImageUrl(block.data, item.data)" alt="Post Screenshot" />
+                                                  <img [src]="getStepPostImageUrl(block.data, item.data)" [attr.alt]="i18n.t('stream.alt.postScreenshot')" />
                                                 </div>
                                               </div>
                                             </div>
@@ -846,7 +846,7 @@ limitations under the License.
                                     @if (isActionFailed(item.data, block.data)) {
                                       <span class="action-status-badge is-failed">
                                         <span class="material-symbols-outlined status-icon">error</span>
-                                        Failed
+                                        {{ i18n.t('stream.status.failed') }}
                                       </span>
                                     }
                                     <span class="action-expand-icon material-symbols-outlined">
@@ -858,19 +858,19 @@ limitations under the License.
                                     <div class="action-card-body">
                                       @if (getActionTargetText(item.data)) {
                                         <div class="action-detail-row">
-                                          <span class="detail-label">Target:</span>
+                                          <span class="detail-label">{{ i18n.t('stream.action.target') }}:</span>
                                           <span class="detail-value">"{{ getActionTargetText(item.data) }}"</span>
                                         </div>
                                       }
                                       @if (getActionInputText(item.data)) {
                                         <div class="action-detail-row">
-                                          <span class="detail-label">{{ getActionInputLabel(item.data) }}:</span>
+                                          <span class="detail-label">{{ i18n.t(getActionInputLabel(item.data)) }}:</span>
                                           <span class="detail-value">"{{ getActionInputText(item.data) }}"</span>
                                         </div>
                                       }
                                       @if (getActionCoords(item.data)) {
                                         <div class="action-detail-row">
-                                          <span class="detail-label">Coordinates:</span>
+                                          <span class="detail-label">{{ i18n.t('stream.action.coordinates') }}:</span>
                                           <span class="detail-value coordinate-badge">{{ getActionCoords(item.data) }}</span>
                                         </div>
                                       }
@@ -882,31 +882,31 @@ limitations under the License.
                                       <div class="expanded-grid">
                                         @if (getActionTargetText(item.data)) {
                                           <div class="grid-item">
-                                            <span class="grid-label">Target</span>
+                                            <span class="grid-label">{{ i18n.t('stream.action.target') }}</span>
                                             <span class="grid-value">"{{ getActionTargetText(item.data) }}"</span>
                                           </div>
                                         }
                                         @if (getActionInputText(item.data)) {
                                           <div class="grid-item">
-                                            <span class="grid-label">{{ getActionInputLabel(item.data) }}</span>
+                                            <span class="grid-label">{{ i18n.t(getActionInputLabel(item.data)) }}</span>
                                             <span class="grid-value">"{{ getActionInputText(item.data) }}"</span>
                                           </div>
                                         }
                                         @if (getActionCoords(item.data)) {
                                           <div class="grid-item">
-                                            <span class="grid-label">Coordinates</span>
+                                            <span class="grid-label">{{ i18n.t('stream.action.coordinates') }}</span>
                                             <span class="grid-value code-pill">{{ getActionCoords(item.data) }}</span>
                                           </div>
                                         }
                                         @if (getActionBounds(item.data)) {
                                           <div class="grid-item">
-                                            <span class="grid-label">Target Bounds</span>
+                                            <span class="grid-label">{{ i18n.t('stream.action.bounds') }}</span>
                                             <span class="grid-value code-pill">[{{ getActionBounds(item.data) }}]</span>
                                           </div>
                                         }
                                         @if (getActionClass(item.data)) {
                                           <div class="grid-item">
-                                            <span class="grid-label">Target Class</span>
+                                            <span class="grid-label">{{ i18n.t('stream.action.class') }}</span>
                                             <span class="grid-value code-pill">{{ getActionClass(item.data) }}</span>
                                           </div>
                                         }
@@ -919,7 +919,7 @@ limitations under the License.
                                         <!-- Fallback item if all detail fields are empty -->
                                         @if (!getActionTargetText(item.data) && !getActionInputText(item.data) && !getActionCoords(item.data) && !getActionBounds(item.data) && !getActionClass(item.data) && getActionExtraParams(item.data).length === 0) {
                                           <div class="grid-item">
-                                            <span class="grid-label">Action</span>
+                                            <span class="grid-label">{{ i18n.t('stream.action.label') }}</span>
                                             <span class="grid-value">{{ getActionTitle(item.data) }}</span>
                                           </div>
                                         }
@@ -929,10 +929,10 @@ limitations under the License.
                                         <div class="expanded-screenshots-container">
                                           @if (getStepPreImageUrl(block.data, item.data)) {
                                             <div class="screenshot-column">
-                                              <span class="screenshot-label">Pre-Action (Before)</span>
+                                              <span class="screenshot-label">{{ i18n.t('stream.action.pre') }}</span>
                                               <div class="image-wrapper" (click)="openImageModal(getStepPreImageUrl(block.data, item.data)!, item.data, $event)">
                                                 <div class="img-relative-box">
-                                                  <img #preImg [src]="getStepPreImageUrl(block.data, item.data)" (load)="onImageLoad(preImg, preOverlay, item.data)" alt="Pre-Action Screenshot" />
+                                                  <img #preImg [src]="getStepPreImageUrl(block.data, item.data)" (load)="onImageLoad(preImg, preOverlay, item.data)" [attr.alt]="i18n.t('stream.alt.preActionScreenshot')" />
                                                   <div #preOverlay class="overlay-layer"></div>
                                                 </div>
                                               </div>
@@ -940,10 +940,10 @@ limitations under the License.
                                           }
                                           @if (getStepPostImageUrl(block.data, item.data)) {
                                             <div class="screenshot-column">
-                                              <span class="screenshot-label">Post-Action (After)</span>
+                                              <span class="screenshot-label">{{ i18n.t('stream.action.post') }}</span>
                                               <div class="image-wrapper" (click)="openImageModal(getStepPostImageUrl(block.data, item.data)!, null, $event)">
                                                 <div class="img-relative-box">
-                                                  <img [src]="getStepPostImageUrl(block.data, item.data)" alt="Post-Action Screenshot" />
+                                                  <img [src]="getStepPostImageUrl(block.data, item.data)" [attr.alt]="i18n.t('stream.alt.postActionScreenshot')" />
                                                 </div>
                                               </div>
                                             </div>
@@ -983,18 +983,18 @@ limitations under the License.
                                         <div class="llm-retry-note-text">
                                           @if (isLLMRetryEntryWaiting(retry)) {
                                             <span class="llm-retry-status-line">
-                                              LLM temporarily unavailable
+                                              {{ i18n.t('stream.llm.temporarilyUnavailable') }}
                                               @if (getLLMRetryEntryDelay(retry); as retryDelay) {
-                                                · Retrying in {{ retryDelay }}…
+                                                · {{ i18n.t('stream.llm.retryingIn', { delay: retryDelay }) }}
                                               }
                                             </span>
                                             <span class="llm-retry-guidance">
-                                              Frequent retries may indicate a low API rate limit. Consider increasing the limit or reducing request concurrency.
+                                              {{ i18n.t('stream.llm.retryGuidance') }}
                                             </span>
                                           }
                                           @if (!isLLMRetryEntryWaiting(retry)) {
                                             <span class="llm-retry-status-line">
-                                              Retrying LLM request · Waited {{ getLLMRetryEntryWaited(retry) }}
+                                              {{ i18n.t('stream.llm.retrying', { waited: getLLMRetryEntryWaited(retry) }) }}
                                             </span>
                                           }
                                         </div>
@@ -1011,16 +1011,16 @@ limitations under the License.
                                       (click)="hasLLMFailureRetryEntries(item.data) && toggleActionExpanded('llm-failure-' + block.id + '-' + itemIdx, $event)">
                                       <div class="action-card-header llm-failure-header">
                                         <span class="material-symbols-outlined action-icon is-failed">error</span>
-                                        <span class="action-title">LLM Request Failed</span>
+                                        <span class="action-title">{{ i18n.t('stream.llm.requestFailed') }}</span>
                                         @if (isTerminalLLMFailure(item.data)) {
                                           <span class="action-status-badge is-paused">
                                             <span class="material-symbols-outlined status-icon">pause_circle</span>
-                                            Paused
+                                            {{ i18n.t('stream.status.paused') }}
                                           </span>
                                         } @else {
                                           <span class="action-status-badge is-failed">
                                             <span class="material-symbols-outlined status-icon">warning</span>
-                                            Failed
+                                            {{ i18n.t('stream.status.failed') }}
                                           </span>
                                         }
                                         @if (hasLLMFailureRetryEntries(item.data)) {
@@ -1031,28 +1031,28 @@ limitations under the License.
                                       </div>
                                       <div class="action-card-body">
                                         <div class="action-detail-row">
-                                          <span class="detail-label">What happened:</span>
-                                          <span class="detail-value">The AI request could not be completed after automatic retries.</span>
+                                          <span class="detail-label">{{ i18n.t('stream.llm.whatHappened') }}</span>
+                                          <span class="detail-value">{{ i18n.t('stream.llm.whatHappenedDetail') }}</span>
                                         </div>
                                         <div class="action-detail-row">
-                                          <span class="detail-label">Failure reason:</span>
+                                          <span class="detail-label">{{ i18n.t('stream.llm.failureReason') }}</span>
                                           <span class="detail-value">{{ getLLMErrorText(item.data) }}</span>
                                         </div>
                                         @if (getLLMFailureWaited(item.data); as waited) {
                                           <div class="action-detail-row">
-                                            <span class="detail-label">Waited:</span>
+                                            <span class="detail-label">{{ i18n.t('stream.llm.waited') }}</span>
                                             <span class="detail-value">{{ waited }}</span>
                                           </div>
                                         }
                                         @if (isActionExpanded('llm-failure-' + block.id + '-' + itemIdx)) {
                                           <div class="failure-retry-details">
-                                            <div class="failure-retry-title">Retry details</div>
+                                            <div class="failure-retry-title">{{ i18n.t('stream.llm.retryDetails') }}</div>
                                             @for (retry of getLLMFailureRetryEntries(item.data); track retry; let retryIndex = $index) {
                                               <div class="failure-retry-row">
-                                                <span>Retry {{ retryIndex + 1 }}</span>
+                                                <span>{{ i18n.t('stream.llm.retryN', { n: retryIndex + 1 }) }}</span>
                                                 <span>
-                                                  Planned {{ getLLMRetryEntryDelay(retry) || '0s' }}
-                                                  · Waited {{ getLLMRetryEntryWaited(retry) }}
+                                                  {{ i18n.t('stream.llm.planned', { delay: getLLMRetryEntryDelay(retry) || '0s' }) }}
+                                                  · {{ i18n.t('stream.llm.waitedDuration', { duration: getLLMRetryEntryWaited(retry) }) }}
                                                 </span>
                                               </div>
                                             }
@@ -1066,14 +1066,14 @@ limitations under the License.
                                           type="button"
                                           class="btn-continue-task"
                                           (click)="resumePausedTask($event)"
-                                          title="Continue the paused task"
-                                          aria-label="Continue the paused task"
+                                          [title]="i18n.t('stream.llm.continueTitle')"
+                                          [attr.aria-label]="i18n.t('stream.llm.continueTitle')"
                                           >
                                           <span class="material-symbols-outlined continue-icon">play_arrow</span>
-                                          <span>Continue task</span>
+                                          <span>{{ i18n.t('stream.llm.continueTask') }}</span>
                                           <span class="material-symbols-outlined continue-arrow">arrow_forward</span>
                                         </button>
-                                        <span class="llm-resume-hint">Task paused · no steps are running</span>
+                                        <span class="llm-resume-hint">{{ i18n.t('stream.llm.pausedHint') }}</span>
                                       </div>
                                     }
                                   </div>
@@ -1096,7 +1096,7 @@ limitations under the License.
                                           <span
                                             class="tool-key-pill"
                                             (click)="onToolKeyClick(key)"
-                                            title="Click to view note content"
+                                            [title]="i18n.t('stream.tool.viewNoteContent')"
                                             >
                                             <span class="material-symbols-outlined pill-icon">draft</span>
                                             {{ key }}
@@ -1107,7 +1107,7 @@ limitations under the License.
                                           <span
                                             class="tool-key-pill"
                                             (click)="onVideoToolClick(item.data)"
-                                            [title]="'Open recording at ' + getVideoAnalysisRangeLabel(item.data)"
+                                            [title]="i18n.t('stream.video.openAt', { range: getVideoAnalysisRangeLabel(item.data) })"
                                             >
                                             <span class="material-symbols-outlined pill-icon">videocam</span>
                                             {{ getVideoAnalysisRangeLabel(item.data) }}
@@ -1134,7 +1134,7 @@ limitations under the License.
                                       @if (isToolFailed(item.data)) {
                                         <span class="action-status-badge is-failed">
                                           <span class="material-symbols-outlined status-icon">error</span>
-                                          Failed
+                                          {{ i18n.t('stream.status.failed') }}
                                         </span>
                                       }
                                       <span class="action-expand-icon material-symbols-outlined">
@@ -1148,19 +1148,19 @@ limitations under the License.
                                         @if (isAdbCommandTool(item.data)) {
                                           @if (getAdbCommandLine(item.data)) {
                                             <div class="action-detail-row">
-                                              <span class="detail-label">Command:</span>
+                                              <span class="detail-label">{{ i18n.t('stream.action.command') }}:</span>
                                               <span class="detail-value command-value"><code>{{ getAdbCommandLine(item.data) }}</code></span>
                                             </div>
                                           }
                                           @if (getAdbCwd(item.data)) {
                                             <div class="action-detail-row">
-                                              <span class="detail-label">Cwd:</span>
+                                              <span class="detail-label">{{ i18n.t('stream.action.cwdShort') }}:</span>
                                               <span class="detail-value">"{{ getAdbCwd(item.data) }}"</span>
                                             </div>
                                           }
                                           @if (getAdbTerminalId(item.data)) {
                                             <div class="action-detail-row">
-                                              <span class="detail-label">Terminal ID:</span>
+                                              <span class="detail-label">{{ i18n.t('stream.action.terminalId') }}:</span>
                                               <span class="detail-value">"{{ getAdbTerminalId(item.data) }}"</span>
                                             </div>
                                           }
@@ -1169,31 +1169,31 @@ limitations under the License.
                                         @if (!isAdbCommandTool(item.data)) {
                                           @if (getToolTargetText(item.data)) {
                                             <div class="action-detail-row">
-                                              <span class="detail-label">Target:</span>
+                                              <span class="detail-label">{{ i18n.t('stream.action.target') }}:</span>
                                               <span class="detail-value">"{{ getToolTargetText(item.data) }}"</span>
                                             </div>
                                           }
                                           @if (getToolInputText(item.data)) {
                                             <div class="action-detail-row">
-                                              <span class="detail-label">{{ getToolInputLabel(item.data) }}:</span>
+                                              <span class="detail-label">{{ i18n.t(getToolInputLabel(item.data)) }}:</span>
                                               <span class="detail-value">"{{ getToolInputText(item.data) }}"</span>
                                             </div>
                                           }
                                           @if (getToolCoords(item.data)) {
                                             <div class="action-detail-row">
-                                              <span class="detail-label">Coordinates:</span>
+                                              <span class="detail-label">{{ i18n.t('stream.action.coordinates') }}:</span>
                                               <span class="detail-value coordinate-badge">{{ getToolCoords(item.data) }}</span>
                                             </div>
                                           }
                                           @if (getToolAnalysisText(item.data)) {
                                             <div class="action-detail-row">
-                                              <span class="detail-label">Analysis:</span>
+                                              <span class="detail-label">{{ i18n.t('stream.action.analysis') }}:</span>
                                               <span class="detail-value">"{{ getToolAnalysisText(item.data) }}"</span>
                                             </div>
                                           }
                                           @if (getToolGenericDetails(item.data)) {
                                             <div class="action-detail-row">
-                                              <span class="detail-label">Details:</span>
+                                              <span class="detail-label">{{ i18n.t('stream.action.details') }}:</span>
                                               <span class="detail-value">"{{ getToolGenericDetails(item.data) }}"</span>
                                             </div>
                                           }
@@ -1207,19 +1207,19 @@ limitations under the License.
                                           @if (isAdbCommandTool(item.data)) {
                                             @if (getAdbCommandLine(item.data)) {
                                               <div class="grid-item full-width">
-                                                <span class="grid-label">Command</span>
+                                                <span class="grid-label">{{ i18n.t('stream.action.command') }}</span>
                                                 <span class="grid-value command-value"><code>{{ getAdbCommandLine(item.data) }}</code></span>
                                               </div>
                                             }
                                             @if (getAdbCwd(item.data)) {
                                               <div class="grid-item">
-                                                <span class="grid-label">Working Directory</span>
+                                                <span class="grid-label">{{ i18n.t('stream.action.cwd') }}</span>
                                                 <span class="grid-value">"{{ getAdbCwd(item.data) }}"</span>
                                               </div>
                                             }
                                             @if (getAdbTerminalId(item.data)) {
                                               <div class="grid-item">
-                                                <span class="grid-label">Terminal ID</span>
+                                                <span class="grid-label">{{ i18n.t('stream.action.terminalId') }}</span>
                                                 <span class="grid-value code-pill">{{ getAdbTerminalId(item.data) }}</span>
                                               </div>
                                             }
@@ -1227,31 +1227,31 @@ limitations under the License.
                                           @if (!isAdbCommandTool(item.data)) {
                                             @if (getToolTargetText(item.data)) {
                                               <div class="grid-item">
-                                                <span class="grid-label">Target</span>
+                                                <span class="grid-label">{{ i18n.t('stream.action.target') }}</span>
                                                 <span class="grid-value">"{{ getToolTargetText(item.data) }}"</span>
                                               </div>
                                             }
                                             @if (getToolInputText(item.data)) {
                                               <div class="grid-item">
-                                                <span class="grid-label">{{ getToolInputLabel(item.data) }}</span>
+                                                <span class="grid-label">{{ i18n.t(getToolInputLabel(item.data)) }}</span>
                                                 <span class="grid-value">"{{ getToolInputText(item.data) }}"</span>
                                               </div>
                                             }
                                             @if (getToolCoords(item.data)) {
                                               <div class="grid-item">
-                                                <span class="grid-label">Coordinates</span>
+                                                <span class="grid-label">{{ i18n.t('stream.action.coordinates') }}</span>
                                                 <span class="grid-value code-pill">{{ getToolCoords(item.data) }}</span>
                                               </div>
                                             }
                                             @if (getToolAnalysisText(item.data)) {
                                               <div class="grid-item">
-                                                <span class="grid-label">Analysis</span>
+                                                <span class="grid-label">{{ i18n.t('stream.action.analysis') }}</span>
                                                 <span class="grid-value">"{{ getToolAnalysisText(item.data) }}"</span>
                                               </div>
                                             }
                                             @if (getToolGenericDetails(item.data)) {
                                               <div class="grid-item">
-                                                <span class="grid-label">Details</span>
+                                                <span class="grid-label">{{ i18n.t('stream.action.details') }}</span>
                                                 <span class="grid-value">"{{ getToolGenericDetails(item.data) }}"</span>
                                               </div>
                                             }
@@ -1268,10 +1268,10 @@ limitations under the License.
                                           <div class="expanded-screenshots-container">
                                             @if (getStepPreImageUrl(block.data, item.data)) {
                                               <div class="screenshot-column">
-                                                <span class="screenshot-label">Pre-Action (Before)</span>
+                                                <span class="screenshot-label">{{ i18n.t('stream.action.pre') }}</span>
                                                 <div class="image-wrapper" (click)="openImageModal(getStepPreImageUrl(block.data, item.data)!, item.data, $event)">
                                                   <div class="img-relative-box">
-                                                    <img #preImgTool [src]="getStepPreImageUrl(block.data, item.data)" (load)="onImageLoad(preImgTool, preOverlayTool, item.data)" alt="Pre-Action Screenshot" />
+                                                    <img #preImgTool [src]="getStepPreImageUrl(block.data, item.data)" (load)="onImageLoad(preImgTool, preOverlayTool, item.data)" [attr.alt]="i18n.t('stream.alt.preActionScreenshot')" />
                                                     <div #preOverlayTool class="overlay-layer"></div>
                                                   </div>
                                                 </div>
@@ -1279,10 +1279,10 @@ limitations under the License.
                                             }
                                             @if (getStepPostImageUrl(block.data, item.data)) {
                                               <div class="screenshot-column">
-                                                <span class="screenshot-label">Post-Action (After)</span>
+                                                <span class="screenshot-label">{{ i18n.t('stream.action.post') }}</span>
                                                 <div class="image-wrapper" (click)="openImageModal(getStepPostImageUrl(block.data, item.data)!, null, $event)">
                                                   <div class="img-relative-box">
-                                                    <img [src]="getStepPostImageUrl(block.data, item.data)" alt="Post-Action Screenshot" />
+                                                    <img [src]="getStepPostImageUrl(block.data, item.data)" [attr.alt]="i18n.t('stream.alt.postActionScreenshot')" />
                                                   </div>
                                                 </div>
                                               </div>
@@ -1337,12 +1337,12 @@ limitations under the License.
             <div class="synthesis-card-header">
               <div class="header-left">
                 <span class="material-symbols-outlined icon-sparkle">assignment_turned_in</span>
-                <span class="main-title">Task Report</span>
+                <span class="main-title">{{ i18n.t('stream.report.taskReport') }}</span>
               </div>
               <div class="header-right">
                 <button type="button" class="btn-open-note" (click)="openOutputterNote($event)">
                   <span class="material-symbols-outlined">visibility</span>
-                  <span>View in Notes</span>
+                  <span>{{ i18n.t('stream.report.viewInNotes') }}</span>
                 </button>
               </div>
             </div>
@@ -1381,10 +1381,10 @@ limitations under the License.
                       @for (line of parsedOut.otherLines; track trackMarkdownLine($index, line)) {
                         <p class="other-line" [class]="'line-' + line.type">
                           @if (line.type === 'verify') {
-                            <span class="verify-badge" [class.assert]="line.checkKind === 'assert'">{{ line.checkKind || 'verify' }}{{ line.atEnd ? '@end' : '' }}</span>
+                            <span class="verify-badge" [class.assert]="line.checkKind === 'assert'">{{ line.checkKind || i18n.t('stream.check.tag.verify') }}{{ line.atEnd ? i18n.t('stream.check.atEnd') : '' }}</span>
                           }
                           @if (line.type === 'finding') {
-                            <span class="finding-badge">finding</span>
+                            <span class="finding-badge">{{ i18n.t('stream.label.finding') }}</span>
                           }
                           @for (seg of line.segments; track seg) {
                             @if (seg.bold) {
@@ -1411,7 +1411,7 @@ limitations under the License.
           <div class="planning-loader-container">
             <div class="planning-loader">
               <span class="material-symbols-outlined spin-animation">progress_activity</span>
-              <span class="loader-text">{{ currentPlanningText() }}</span>
+              <span class="loader-text">{{ i18n.t(currentPlanningPhraseKey()) }}</span>
             </div>
           </div>
         }
@@ -1423,14 +1423,24 @@ limitations under the License.
   @if (selectedZoomImage()) {
     <div class="image-modal-backdrop" (click)="closeImageModal($event)">
       <div class="image-modal-content" (click)="$event.stopPropagation()">
-        <button class="image-modal-close" (click)="closeImageModal($event)" aria-label="Close image preview">
+        <button class="image-modal-close" (click)="closeImageModal($event)" [attr.aria-label]="i18n.t('stream.image.closePreview')">
           <span class="material-symbols-outlined">close</span>
         </button>
         <div class="img-relative-box">
-          <img #modalImg [src]="selectedZoomImage()" (load)="onImageLoad(modalImg, modalOverlay, selectedZoomAction())" alt="Zoomed Screenshot" />
+          <img #modalImg [src]="selectedZoomImage()" (load)="onImageLoad(modalImg, modalOverlay, selectedZoomAction())" [attr.alt]="i18n.t('stream.alt.zoomedScreenshot')" />
           <div #modalOverlay class="overlay-layer"></div>
         </div>
       </div>
     </div>
   }
 </div>
+
+<app-confirm-dialog
+  [open]="pendingDeleteSessionId() !== null"
+  [title]="i18n.t('stream.task.delete')"
+  [message]="i18n.t('stream.task.deleteConfirm')"
+  [confirmLabel]="i18n.t('common.delete')"
+  [cancelLabel]="i18n.t('common.cancel')"
+  (confirmed)="performDeleteTask()"
+  (cancelled)="pendingDeleteSessionId.set(null)"
+/>

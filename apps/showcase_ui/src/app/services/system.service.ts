@@ -17,6 +17,7 @@
 import { Injectable, signal, computed, inject, DestroyRef, NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, finalize, shareReplay, tap } from 'rxjs';
+import { I18nService } from '../core/i18n/i18n.service';
 import {
   AdbServerConnectionResponse,
   AdbServerStatus,
@@ -32,6 +33,7 @@ import {
 })
 export class SystemService {
   private http = inject(HttpClient);
+  private i18n = inject(I18nService);
 
   // Core reactive signals
   public readinessReport = signal<SystemReadinessReport | null>(null);
@@ -324,12 +326,12 @@ export class SystemService {
       status: 'starting',
       pid: null,
       serial: null,
-      stage_message: 'Spawning emulator process...',
+      stage_message: this.i18n.t('home.emulator.spawning'),
       progress_percent: 15,
       started_at: Date.now() / 1000,
       elapsed_seconds: 0,
       error: null,
-      logs: [`Initiating launch for AVD: ${avdName}...`],
+      logs: [this.i18n.t('home.emulator.initiatingLog', { name: avdName })],
       can_retry: true,
     });
 
@@ -346,13 +348,13 @@ export class SystemService {
         error: (err) => {
           console.error('Failed to launch emulator:', err);
           this.launchingAvd.set(null);
-          const errorMsg = err?.error?.detail || err?.message || 'Failed to start emulator process.';
+          const errorMsg = err?.error?.detail || err?.message || this.i18n.t('home.emulator.startFailed');
           this.emulatorLaunchState.set({
             avd_name: avdName,
             status: 'failed',
             pid: null,
             serial: null,
-            stage_message: 'Failed to initiate launch.',
+            stage_message: this.i18n.t('home.emulator.initiateFailed'),
             progress_percent: 0,
             started_at: null,
             elapsed_seconds: 0,

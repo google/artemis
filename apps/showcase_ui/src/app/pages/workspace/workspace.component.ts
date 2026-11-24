@@ -21,6 +21,7 @@ import { AgentStreamComponent } from '../../components/agent-stream/agent-stream
 import { ChatInterfaceComponent } from '../../components/chat-interface/chat-interface.component';
 import { FloatingVideoPlayerComponent } from '../../components/floating-video-player/floating-video-player.component';
 import { AgentService } from '../../services/agent.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-workspace',
@@ -37,6 +38,7 @@ import { AgentService } from '../../services/agent.service';
 })
 export class WorkspaceComponent implements OnInit {
   public agentService = inject(AgentService);
+  protected readonly i18n = inject(I18nService);
   private zone = inject(NgZone);
   private destroyRef = inject(DestroyRef);
 
@@ -112,13 +114,13 @@ export class WorkspaceComponent implements OnInit {
       const truncated = session.initial_goal.length > 45
         ? session.initial_goal.substring(0, 42) + '...'
         : session.initial_goal;
-      return `Stop current task: "${truncated}"`;
+      return this.i18n.t('workspace.dock.stop.titleGoal', { goal: truncated });
     }
     const curId = this.agentService.currentSessionId();
     if (curId) {
-      return `Stop current task (${curId})`;
+      return this.i18n.t('workspace.dock.stop.titleId', { id: curId });
     }
-    return 'Stop current running task';
+    return this.i18n.t('workspace.dock.stop.titleFallback');
   });
 
   /**
@@ -244,7 +246,7 @@ export class WorkspaceComponent implements OnInit {
       error: (err) => {
         console.error('Failed to submit task:', err);
         this.isSubmitting.set(false);
-        this.errorMessage.set(err.error?.detail || 'The runner is busy. Please wait for current task to finish.');
+        this.errorMessage.set(err.error?.detail || this.i18n.t('workspace.error.runnerBusy'));
         setTimeout(() => {
           this.errorMessage.set(null);
         }, 5000);

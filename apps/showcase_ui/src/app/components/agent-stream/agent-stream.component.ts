@@ -30,26 +30,30 @@ import {
   formatElapsed,
   parseRunTuning,
   sessionElapsedSeconds,
+  tuningId,
   tuningLabel
 } from '../../utils/run-info.util';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 
+/** i18n keys rotating through the planning loader while the next step is prepared. */
 export const PLANNING_LOADER_PHRASES: string[] = [
-  'Planning next step...',
-  'Analyzing screen coordinates...',
-  'Consulting neural network...',
-  'Formulating tactical action plan...',
-  'Deciphering UI state & elements...',
-  'Synthesizing decision pathways...',
-  'Calibrating next move...',
-  'Aligning logical vectors...',
-  'Evaluating optimal sub-goals...',
-  'Gathering sensory inputs...',
-  'Computing next interaction...',
-  'Optimizing execution strategy...',
-  'Simulating probable outcomes...',
-  'Summoning AI intuition...',
-  'Brewing the next command...',
-  'Strategizing tactical moves...'
+  'stream.planning.nextStep',
+  'stream.planning.coordinates',
+  'stream.planning.neural',
+  'stream.planning.tacticalPlan',
+  'stream.planning.decodeUi',
+  'stream.planning.pathways',
+  'stream.planning.calibrate',
+  'stream.planning.vectors',
+  'stream.planning.subgoals',
+  'stream.planning.sensory',
+  'stream.planning.interaction',
+  'stream.planning.strategy',
+  'stream.planning.outcomes',
+  'stream.planning.intuition',
+  'stream.planning.command',
+  'stream.planning.moves'
 ];
 
 export interface StartupWorkItem extends StartupProgressEvent {
@@ -60,6 +64,9 @@ export interface StartupWorkItem extends StartupProgressEvent {
 interface StartupWorkStage {
   started: string;
   completed: string;
+  /** i18n key of the completion line (translated when a translator is supplied). */
+  completedMessageKey: string;
+  /** English fallback used when no translator is supplied. */
   completedMessage: string;
   /** Sub-steps that replace the live message while the stage is still running. */
   liveDetailStages?: string[];
@@ -71,11 +78,13 @@ const STARTUP_WORK_STAGES: StartupWorkStage[] = [
   {
     started: 'device_check',
     completed: 'device_ready',
+    completedMessageKey: 'stream.startup.deviceReady',
     completedMessage: 'Android device connected'
   },
   {
     started: 'uiautomator',
     completed: 'uiautomator_ready',
+    completedMessageKey: 'stream.startup.hierarchyReady',
     completedMessage: 'UI hierarchy service is ready',
     // First task on a device installs / upgrades the accessibility helper
     // (a few seconds): say so instead of a generic "connecting".
@@ -86,6 +95,7 @@ const STARTUP_WORK_STAGES: StartupWorkStage[] = [
   {
     started: 'environment',
     completed: 'environment_ready',
+    completedMessageKey: 'stream.startup.environmentReady',
     completedMessage: 'Device environment is ready'
   }
 ];
@@ -105,7 +115,8 @@ export function buildStartupWorkItems(
   events: StartupProgressEvent[],
   nowSeconds: number,
   executionHasOutput: boolean,
-  agentIsActive: boolean
+  agentIsActive: boolean,
+  translate?: (key: string) => string
 ): StartupWorkItem[] {
   const byStage = new Map(events.map((event) => [event.stage, event]));
   const firstResponse = byStage.get('first_response');
@@ -136,8 +147,11 @@ export function buildStartupWorkItems(
     const completedDetail = stage.completedDetailStage
       ? byStage.get(stage.completedDetailStage)
       : undefined;
+    const completedMessage = translate
+      ? translate(stage.completedMessageKey)
+      : stage.completedMessage;
     const message = completed
-      ? (completedDetail?.message || explicitlyCompleted?.message || stage.completedMessage)
+      ? (completedDetail?.message || explicitlyCompleted?.message || completedMessage)
       : (liveDetail?.message || started!.message);
 
     return [{
@@ -233,13 +247,14 @@ export type { MarkdownSegment, MarkdownLine, NoteMilestone, ParsedNote, StreamRe
 @Component({
   selector: 'app-agent-stream',
   standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule],
+  imports: [CommonModule, FormsModule, OverlayModule, ConfirmDialogComponent],
   templateUrl: './agent-stream.component.html',
   styleUrl: './agent-stream.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AgentStreamComponent implements AfterViewInit {
   public agentService = inject(AgentService);
+  protected readonly i18n = inject(I18nService);
   private http = inject(HttpClient);
   private destroyRef = inject(DestroyRef);
   private zone = inject(NgZone);
@@ -258,8 +273,8 @@ export class AgentStreamComponent implements AfterViewInit {
     this.isUserAtBottom = distanceToBottom <= threshold;
   };
 
-  // Dynamic Planning Loader Game-style Phrases
-  public currentPlanningText = signal<string>(PLANNING_LOADER_PHRASES[0]);
+  // Dynamic Planning Loader Game-style Phrases (i18n keys, resolved in the template)
+  public currentPlanningPhraseKey = signal<string>(PLANNING_LOADER_PHRASES[0]);
   private planningIntervalId: any = null;
   private currentPhraseIndex = 0;
 
@@ -323,6 +338,9 @@ export class AgentStreamComponent implements AfterViewInit {
   // Zoom Modal State
   public selectedZoomImage = signal<string | null>(null);
   public selectedZoomAction = signal<any | null>(null);
+
+  /** Session awaiting delete confirmation (the webview cannot run `confirm`). */
+  public pendingDeleteSessionId = signal<string | null>(null);
 
   // Signals and properties for managing delayed collapsing of thought streams
   public collapsedStreams = signal<Set<string>>(new Set<string>());
@@ -482,7 +500,8 @@ export class AgentStreamComponent implements AfterViewInit {
       events,
       Date.now() / 1000,
       this.consolidatedBlocks().length > 0,
-      agentIsActive
+      agentIsActive,
+      (key) => this.i18n.t(key)
     );
   });
 
@@ -728,11 +747,11 @@ export class AgentStreamComponent implements AfterViewInit {
       if (isLoading) {
         if (!this.planningIntervalId) {
           this.currentPhraseIndex = Math.floor(Math.random() * PLANNING_LOADER_PHRASES.length);
-          this.currentPlanningText.set(PLANNING_LOADER_PHRASES[this.currentPhraseIndex]);
+          this.currentPlanningPhraseKey.set(PLANNING_LOADER_PHRASES[this.currentPhraseIndex]);
 
           this.planningIntervalId = setInterval(() => {
             this.currentPhraseIndex = (this.currentPhraseIndex + 1) % PLANNING_LOADER_PHRASES.length;
-            this.currentPlanningText.set(PLANNING_LOADER_PHRASES[this.currentPhraseIndex]);
+            this.currentPlanningPhraseKey.set(PLANNING_LOADER_PHRASES[this.currentPhraseIndex]);
           }, 2800);
         }
       } else {
@@ -871,7 +890,8 @@ export class AgentStreamComponent implements AfterViewInit {
   }
 
   public runTuningLabel(kind: 'verify' | 'explore', id: string | null | undefined): string {
-    return tuningLabel(kind, id);
+    const key = `stream.runInfo.tuning.${kind}.${tuningId(kind, id)}`;
+    return this.i18n.has(key) ? this.i18n.t(key) : tuningLabel(kind, id);
   }
 
   public getTaskStatus(session: Session): 'running' | 'paused' | 'completed' | 'pending' | 'failed' | 'cancelled' {
@@ -929,7 +949,14 @@ export class AgentStreamComponent implements AfterViewInit {
 
   public deleteTask(sessionId: string, event?: Event): void {
     if (event) event.stopPropagation();
-    if (!confirm(`Are you sure you want to delete this task? This cannot be undone.`)) {
+    this.pendingDeleteSessionId.set(sessionId);
+  }
+
+  /** Runs after the confirmation dialog is accepted. */
+  public performDeleteTask(): void {
+    const sessionId = this.pendingDeleteSessionId();
+    this.pendingDeleteSessionId.set(null);
+    if (!sessionId) {
       return;
     }
     this.agentService.deleteSession(sessionId).subscribe({
@@ -1233,6 +1260,9 @@ export class AgentStreamComponent implements AfterViewInit {
 
   public formatResetMessage(message: string, isWaiting: boolean): string {
     if (!message) return '';
+    if (message === DEFAULT_STREAM_RESET_MESSAGE) {
+      return this.i18n.t(isWaiting ? 'stream.llm.resetDefaultWaiting' : 'stream.llm.resetDefault');
+    }
     if (isWaiting) return message;
     return message
       .replace(/[,.\s]*(?:Retrying automatically(?:\.{3}|\.\.\.)?)\s*$/i, '')
@@ -1516,12 +1546,12 @@ export class AgentStreamComponent implements AfterViewInit {
   }
 
   public getVideoAnalysisLabel(tool: any): string {
-    return getVideoAnalysisView(tool)?.title || 'Analyzing screen recording';
+    return getVideoAnalysisView(tool)?.title || this.i18n.t('stream.video.analyzing');
   }
 
   public getVideoAnalysisRangeLabel(tool: any): string {
     const range = getVideoAnalysisView(tool)?.requestedRange;
-    if (!range) return 'Screen recording';
+    if (!range) return this.i18n.t('stream.video.label');
     return `${formatVideoTime(range.start)}–${formatVideoTime(range.end)}`;
   }
 
@@ -1530,11 +1560,11 @@ export class AgentStreamComponent implements AfterViewInit {
     if (!view || view.totalCount <= 1) return '';
     if (view.outcome === 'running' || view.outcome === 'recovering') {
       return view.completedCount > 0
-        ? `${view.completedCount}/${view.totalCount} segments saved`
+        ? this.i18n.t('stream.video.segmentsSaved', { done: view.completedCount, total: view.totalCount })
         : '';
     }
     if (view.outcome === 'partial') {
-      return `${view.completedCount}/${view.totalCount} segments saved`;
+      return this.i18n.t('stream.video.segmentsSaved', { done: view.completedCount, total: view.totalCount });
     }
     return '';
   }
@@ -1554,23 +1584,23 @@ export class AgentStreamComponent implements AfterViewInit {
 
   public getScreenRecordingButtonTitle(): string {
     if (this.agentService.isCurrentSessionRunning()) {
-      return 'Task is currently running (Recording screen)';
+      return this.i18n.t('stream.recording.title.running');
     }
     if (this.agentService.currentSessionRecordingStatus() === 'processing') {
-      return 'Preparing screen recording...';
+      return this.i18n.t('stream.recording.title.preparing');
     }
     if (this.agentService.currentSessionVideoUrl()) {
-      return 'Play Screen Recording Video';
+      return this.i18n.t('stream.recording.title.play');
     }
     if (this.agentService.hasCurrentSessionStepFrames()) {
       return this.agentService.currentSessionRecordingStatus() === 'failed'
-        ? 'Video recording failed — Click to replay step-by-step screenshots'
-        : 'Play step-by-step screenshots replay';
+        ? this.i18n.t('stream.recording.title.stepFailed')
+        : this.i18n.t('stream.recording.title.steps');
     }
     if (this.agentService.currentSessionRecordingStatus() === 'failed') {
-      return 'Screen recording generation failed';
+      return this.i18n.t('stream.recording.title.failed');
     }
-    return 'Screen Recording';
+    return this.i18n.t('stream.recording.title.default');
   }
 
   public isDeviceActionTool(tool: any): boolean {
@@ -1639,11 +1669,11 @@ export class AgentStreamComponent implements AfterViewInit {
   public getCheckerPhaseLabel(block: any): string {
     switch (block?.data?.phase) {
       case 'final':
-        return 'Final check';
+        return this.i18n.t('stream.check.phase.final');
       case 'outcome':
-        return 'Result';
+        return this.i18n.t('stream.check.phase.outcome');
       default:
-        return 'Check';
+        return this.i18n.t('stream.check.phase.default');
     }
   }
 
@@ -1660,8 +1690,8 @@ export class AgentStreamComponent implements AfterViewInit {
 
   /** How the item is judged, in plain words (verify = must pass, assert = recorded test result). */
   public getCheckMethodLabel(item: any, block: any): string {
-    const parts: string[] = [item?.kind === 'assert' ? 'Test assertion' : 'Must pass'];
-    if (item?.when === 'at_end' && block?.data?.phase !== 'final') parts.push('at the end');
+    const parts: string[] = [item?.kind === 'assert' ? this.i18n.t('stream.check.method.assert') : this.i18n.t('stream.check.method.mustPass')];
+    if (item?.when === 'at_end' && block?.data?.phase !== 'final') parts.push(this.i18n.t('stream.check.method.atEnd'));
     return parts.join(' · ');
   }
 
@@ -1680,15 +1710,15 @@ export class AgentStreamComponent implements AfterViewInit {
   public getVerdictStatusText(status: string): string {
     switch (status) {
       case 'passed':
-        return 'Passed';
+        return this.i18n.t('stream.check.verdict.passed');
       case 'failed':
-        return 'Failed';
+        return this.i18n.t('stream.check.verdict.failed');
       case 'inconclusive':
-        return 'Could not be confirmed';
+        return this.i18n.t('stream.check.verdict.inconclusive');
       case 'superseded':
-        return 'Superseded by a newer check';
+        return this.i18n.t('stream.check.verdict.superseded');
       case 'unchecked':
-        return 'Not checked';
+        return this.i18n.t('stream.check.verdict.unchecked');
       default:
         return status || '';
     }
@@ -1706,9 +1736,9 @@ export class AgentStreamComponent implements AfterViewInit {
     if (d.phase === 'outcome') return Array.isArray(d.last_findings) ? d.last_findings : [];
     const notes: string[] = [];
     if (Array.isArray(d.unmet_subgoals)) {
-      for (const text of d.unmet_subgoals) notes.push(`Not finished yet: ${text}`);
+      for (const text of d.unmet_subgoals) notes.push(this.i18n.t('stream.check.note.notFinished', { text }));
     }
-    if (d.reverted) notes.push('The step was sent back to be redone.');
+    if (d.reverted) notes.push(this.i18n.t('stream.check.note.reverted'));
     if (d.error) notes.push(String(d.error));
     return notes;
   }
@@ -1760,32 +1790,32 @@ export class AgentStreamComponent implements AfterViewInit {
     const d = block?.data || {};
     if (d.phase === 'outcome') {
       const t = d.tests || {};
-      const label = d.task_status === 'completed' ? 'Goal completed'
-        : (d.task_status === 'blocked' ? 'Blocked' : 'Partially completed');
+      const label = d.task_status === 'completed' ? this.i18n.t('stream.check.status.goalCompleted')
+        : (d.task_status === 'blocked' ? this.i18n.t('stream.check.status.blocked') : this.i18n.t('stream.check.status.partiallyCompleted'));
       const counts = [
-        [t.passed, 'passed'],
-        [t.failed, 'failed'],
-        [t.inconclusive, 'inconclusive'],
-        [t.unchecked, 'not checked']
+        [t.passed, this.i18n.t('stream.check.counts.passed')],
+        [t.failed, this.i18n.t('stream.check.counts.failed')],
+        [t.inconclusive, this.i18n.t('stream.check.counts.inconclusive')],
+        [t.unchecked, this.i18n.t('stream.check.counts.notChecked')]
       ]
         .filter(([n]) => Number(n) > 0)
         .map(([n, word]) => `${n} ${word}`);
       return counts.length > 0 ? `${label} · ${counts.join(' · ')}` : label;
     }
-    if (d.isCompleted === false) return 'Checking…';
+    if (d.isCompleted === false) return this.i18n.t('stream.check.status.checking');
     switch (d.status) {
       case 'superseded':
-        return 'Superseded';
+        return this.i18n.t('stream.check.status.superseded');
       case 'unchecked':
-        return 'Not checked';
+        return this.i18n.t('stream.check.status.notChecked');
       case 'error':
-        return 'No verdict';
+        return this.i18n.t('stream.check.status.noVerdict');
     }
     const verdicts = this.getCheckerVerdicts(block);
     const failed = verdicts.filter((v) => v.status === 'failed').length;
-    if (failed > 0) return `${failed} failed`;
-    if (verdicts.some((v) => v.status === 'inconclusive')) return 'Inconclusive';
-    return verdicts.length > 0 ? 'Passed' : 'Done';
+    if (failed > 0) return this.i18n.t('stream.check.status.failedCount', { count: failed });
+    if (verdicts.some((v) => v.status === 'inconclusive')) return this.i18n.t('stream.check.status.inconclusive');
+    return verdicts.length > 0 ? this.i18n.t('stream.check.status.passed') : this.i18n.t('stream.check.status.done');
   }
 
   public getVerdictIcon(status: string): string {
@@ -1854,7 +1884,7 @@ export class AgentStreamComponent implements AfterViewInit {
   }
 
   public getBackendSwitchMessage(tool: any): string {
-    return String(tool?.payload?.message || 'UI hierarchy source changed');
+    return String(tool?.payload?.message || this.i18n.t('stream.backend.switched'));
   }
 
   public resumePausedTask(event: Event): void {
@@ -1863,7 +1893,7 @@ export class AgentStreamComponent implements AfterViewInit {
   }
 
   public getLLMErrorText(tool: any): string {
-    const noDetails = 'The AI provider did not return error details after the request failed.';
+    const noDetails = this.i18n.t('stream.llm.noDetails');
     if (!tool) return noDetails;
     const rawError = tool.payload?.error || tool.error;
     if (!rawError) return noDetails;
@@ -1945,7 +1975,7 @@ export class AgentStreamComponent implements AfterViewInit {
 
   public getToolCallName(action: any): string {
     const act = this.getActionObject(action);
-    if (!act) return 'Tool';
+    if (!act) return this.i18n.t('stream.tool.fallback');
     const label = this.getToolDisplayLabel(act);
     const key = this.getToolKey(act);
     return key ? `${label}: ${key}` : label;
@@ -2051,13 +2081,13 @@ export class AgentStreamComponent implements AfterViewInit {
   public getStatusLabel(status: string): string {
     switch (status) {
       case 'idle':
-        return 'Idle';
+        return this.i18n.t('stream.status.idle');
       case 'running':
-        return 'Running';
+        return this.i18n.t('stream.status.running');
       case 'completed':
-        return 'Completed';
+        return this.i18n.t('stream.status.completed');
       case 'offline':
-        return 'Offline';
+        return this.i18n.t('stream.status.offline');
       default:
         return status.toUpperCase();
     }
@@ -2162,16 +2192,21 @@ export class AgentStreamComponent implements AfterViewInit {
   }
 
   public getArchitectureTooltip(model?: ModelInfo | null): string {
-    if (!model) return 'Agent Architecture: ARTEMIS Flash (Reactive Fast Loop)';
+    const flashArch = this.i18n.t('stream.model.arch.flash');
+    if (!model) return this.i18n.t('stream.model.arch.tooltip', { arch: flashArch });
     const name = this.getModelDisplayName(model.name);
     const isPro = name.toLowerCase().includes('pro');
     const archDesc = isPro
-      ? 'ARTEMIS Pro (Multi-Agent Cognitive State Graph)'
-      : 'ARTEMIS Flash (Reactive Fast Loop)';
+      ? this.i18n.t('stream.model.arch.pro')
+      : flashArch;
     if (model.id) {
-      return `Agent Architecture: ${archDesc} · LLM: ${model.id} (${model.provider || 'google'})`;
+      return this.i18n.t('stream.model.arch.tooltipWithLlm', {
+        arch: archDesc,
+        llm: model.id,
+        provider: model.provider || 'google'
+      });
     }
-    return `Agent Architecture: ${archDesc}`;
+    return this.i18n.t('stream.model.arch.tooltip', { arch: archDesc });
   }
 
   public formatTokenCount(tokens?: number): string {
@@ -2181,9 +2216,13 @@ export class AgentStreamComponent implements AfterViewInit {
   public getTokenTooltip(phase: PhaseBlock): string {
     if (!phase.tokens) return '';
     if (phase.promptTokens && phase.completionTokens) {
-      return `Consumed: ${phase.tokens.toLocaleString()} tokens (${phase.promptTokens.toLocaleString()} in / ${phase.completionTokens.toLocaleString()} out)`;
+      return this.i18n.t('stream.token.tooltipSplit', {
+        tokens: phase.tokens.toLocaleString(),
+        input: phase.promptTokens.toLocaleString(),
+        output: phase.completionTokens.toLocaleString()
+      });
     }
-    return `Consumed: ${phase.tokens.toLocaleString()} tokens`;
+    return this.i18n.t('stream.token.tooltip', { tokens: phase.tokens.toLocaleString() });
   }
 
   public isCurrentSessionActive(): boolean {

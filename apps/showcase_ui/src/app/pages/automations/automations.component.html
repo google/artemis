@@ -1,0 +1,361 @@
+<!--
+ Copyright 2026 Google LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+
+<div class="automations-page">
+  <header class="page-head">
+    <div class="head-text">
+      <h2 class="page-title">{{ i18n.t('automations.title') }}</h2>
+      <p class="page-subtitle">{{ i18n.t('automations.subtitle') }}</p>
+    </div>
+    <div class="head-actions">
+      <button type="button" class="btn ghost" (click)="load()">
+        <span class="material-symbols-outlined">refresh</span>
+        <span>{{ i18n.t('automations.refresh') }}</span>
+      </button>
+      <button type="button" class="btn primary" (click)="openCreate()">
+        <span class="material-symbols-outlined">add</span>
+        <span>{{ i18n.t('automations.new') }}</span>
+      </button>
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <div class="banner ok">{{ actionMessage() }}</div>
+  }
+  @if (loadError()) {
+    <div class="banner error">{{ i18n.t('automations.error.load') }}</div>
+  }
+
+  @if (isLoading()) {
+    <div class="state-box">{{ i18n.t('automations.loading') }}</div>
+  } @else if (automations().length === 0) {
+    <div class="state-box empty">
+      <span class="material-symbols-outlined empty-icon">schedule</span>
+      <p class="empty-title">{{ i18n.t('automations.empty') }}</p>
+      <p class="empty-hint">{{ i18n.t('automations.emptyHint') }}</p>
+    </div>
+  } @else {
+    <div class="auto-list">
+      @for (item of automations(); track item.automation_id) {
+        <article class="auto-card" [class.disabled]="!item.enabled">
+          <div class="auto-main">
+            <div class="auto-title-row">
+              <h3 class="auto-name">{{ item.name || item.goal }}</h3>
+              <span class="state-pill" [class.on]="item.enabled">
+                {{ item.enabled ? i18n.t('automations.state.on') : i18n.t('automations.state.off') }}
+              </span>
+            </div>
+            <p class="auto-goal">{{ item.goal }}</p>
+            <div class="auto-meta">
+              <span class="meta-chip">
+                <span class="material-symbols-outlined">schedule</span>
+                {{ triggerSummary(item) }}
+              </span>
+              <span class="meta-chip">
+                <span class="material-symbols-outlined">event</span>
+                {{ i18n.t('automations.col.nextRun') }}: {{ formatTime(item.next_run_at) }}
+              </span>
+              <span class="meta-chip">
+                <span class="material-symbols-outlined">history</span>
+                {{ statusLabel(item) }}
+              </span>
+            </div>
+          </div>
+          <div class="auto-actions">
+            <button type="button" class="btn small" [disabled]="busyId() === item.automation_id" (click)="runNow(item)">
+              <span class="material-symbols-outlined">play_arrow</span>
+              <span>{{ i18n.t('automations.action.runNow') }}</span>
+            </button>
+            <button type="button" class="btn small" (click)="toggleEnabled(item)">
+              <span class="material-symbols-outlined">{{ item.enabled ? 'pause' : 'play_circle' }}</span>
+              <span>{{ item.enabled ? i18n.t('automations.action.disable') : i18n.t('automations.action.enable') }}</span>
+            </button>
+            <button type="button" class="btn small" (click)="openEdit(item)">
+              <span class="material-symbols-outlined">edit</span>
+              <span>{{ i18n.t('automations.action.edit') }}</span>
+            </button>
+            <button type="button" class="btn small danger" (click)="remove(item)">
+              <span class="material-symbols-outlined">delete</span>
+              <span>{{ i18n.t('automations.action.delete') }}</span>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+    <p class="busy-hint">{{ i18n.t('automations.busyHint') }}</p>
+  }
+</div>
+
+@if (showForm()) {
+  <div class="form-overlay" (click)="closeForm()">
+    <div class="form-panel" (click)="$event.stopPropagation()">
+      <div class="form-head">
+        <h3>{{ form.automation_id ? i18n.t('automations.form.titleEdit') : i18n.t('automations.form.titleCreate') }}</h3>
+        <button type="button" class="icon-btn" (click)="closeForm()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="form-body">
+        <label class="field">
+          <span class="field-label">{{ i18n.t('automations.form.name') }}</span>
+          <input type="text" [(ngModel)]="form.name" [placeholder]="i18n.t('automations.form.namePlaceholder')" />
+        </label>
+
+        <label class="field">
+          <span class="field-label">{{ i18n.t('automations.form.goal') }}</span>
+          <textarea rows="3" [(ngModel)]="form.goal" [placeholder]="i18n.t('automations.form.goalPlaceholder')"></textarea>
+          <span class="field-hint">{{ i18n.t('automations.form.goalHint') }}</span>
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">{{ i18n.t('automations.form.profile') }}</span>
+            <select [(ngModel)]="form.profile">
+              <option value="flash">{{ i18n.t('automations.form.profileFlash') }}</option>
+              <option value="pro">{{ i18n.t('automations.form.profilePro') }}</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">{{ i18n.t('automations.form.device') }}</span>
+            <select [(ngModel)]="form.device_serial">
+              <option value="">{{ i18n.t('automations.form.deviceDefault') }}</option>
+              @for (device of devices(); track device.serial) {
+                <option [value]="device.serial">
+                  {{ device.model || device.serial }} · {{ device.serial }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="field">
+          <span class="field-label">{{ i18n.t('automations.form.triggerType') }}</span>
+          <div class="segmented">
+            <button type="button" [class.active]="form.trigger_type === 'daily'" (click)="setTriggerType('daily')">
+              {{ i18n.t('automations.trigger.daily') }}
+            </button>
+            <button type="button" [class.active]="form.trigger_type === 'interval'" (click)="setTriggerType('interval')">
+              {{ i18n.t('automations.trigger.interval') }}
+            </button>
+            <button type="button" [class.active]="isMonitor()" (click)="setMonitor()">
+              {{ i18n.t('automations.trigger.monitor') }}
+            </button>
+          </div>
+        </div>
+
+        @if (form.trigger_type === 'daily') {
+          <div class="field">
+            <span class="field-label">{{ i18n.t('automations.form.times') }}</span>
+            <span class="field-hint">{{ i18n.t('automations.form.timesHint') }}</span>
+            <div class="time-list">
+              @for (t of form.times; track $index) {
+                <div class="time-row">
+                  <input type="time" [(ngModel)]="form.times[$index]" />
+                  <button type="button" class="icon-btn" [disabled]="form.times.length <= 1" (click)="removeTime($index)">
+                    <span class="material-symbols-outlined">remove</span>
+                  </button>
+                </div>
+              }
+              <button type="button" class="btn small" (click)="addTime()">
+                <span class="material-symbols-outlined">add</span>
+                <span>{{ i18n.t('automations.form.addTime') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">{{ i18n.t('automations.form.weekdays') }}</span>
+            <span class="field-hint">{{ i18n.t('automations.form.weekdaysHint') }}</span>
+            <div class="weekday-list">
+              @for (d of weekdays; track d) {
+                <button type="button" class="weekday" [class.active]="isWeekdaySelected(d)" (click)="toggleWeekday(d)">
+                  {{ i18n.t('automations.weekday.' + d) }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (form.trigger_type === 'interval') {
+          <label class="field">
+            <span class="field-label">{{ i18n.t('automations.form.intervalMinutes') }}</span>
+            <input type="number" min="1" [(ngModel)]="form.minutes" />
+          </label>
+        }
+
+        @if (isMonitor()) {
+          <label class="field">
+            <span class="field-label">{{ i18n.t('automations.form.source') }}</span>
+            <select [ngModel]="form.source" (ngModelChange)="setSource($event)">
+              <option value="notification">{{ i18n.t('automations.form.sourceNotification') }}</option>
+              @for (p of probes; track p) {
+                <option [value]="p">{{ probeLabel(p) }}</option>
+              }
+            </select>
+            <span class="field-hint">{{ sourceHint() }}</span>
+          </label>
+
+          @if (form.source === 'notification') {
+            <div class="field">
+              <span class="field-label">{{ i18n.t('automations.form.apps') }}</span>
+              <span class="field-hint">{{ i18n.t('automations.form.appsHintAll') }}</span>
+
+              <div class="chip-list">
+                @if (form.packages.length === 0) {
+                  <span class="chip-empty">{{ i18n.t('automations.form.appsNone') }}</span>
+                }
+                @for (pkg of form.packages; track pkg) {
+                  <span class="chip">
+                    {{ packageLabel(pkg) }}
+                    <button type="button" class="chip-remove" (click)="launchApp(pkg)" [title]="i18n.t('automations.form.launchApp')">
+                      <span class="material-symbols-outlined">play_arrow</span>
+                    </button>
+                    <button type="button" class="chip-remove" (click)="openRename(pkg)" [title]="i18n.t('automations.form.renameApp')">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button type="button" class="chip-remove" (click)="removePackage(pkg)">
+                      <span class="material-symbols-outlined">close</span>
+                    </button>
+                  </span>
+                }
+              </div>
+
+              @if (launchMessage()) {
+                <span class="field-hint">{{ launchMessage() }}</span>
+              }
+
+              <div class="app-add-row">
+                <input type="text" [(ngModel)]="form.app_input" [placeholder]="i18n.t('automations.form.appSearchPlaceholder')" (keyup.enter)="addPackageFromInput()" />
+                <button type="button" class="btn small" (click)="addPackageFromInput()">{{ i18n.t('automations.form.addApp') }}</button>
+                <button type="button" class="btn small" (click)="loadApps(true)" [title]="i18n.t('automations.form.refreshApps')">
+                  <span class="material-symbols-outlined">refresh</span>
+                </button>
+              </div>
+
+              @if (searchCandidates().length) {
+                <span class="field-hint">{{ form.app_input ? i18n.t('automations.form.searchResults') : i18n.t('automations.form.suggestedApps') }}</span>
+                <div class="chip-list scrollable">
+                  @for (pkg of searchCandidates(); track pkg) {
+                    <button type="button" class="chip chip-add" (click)="addPackage(pkg)">+ {{ packageLabel(pkg) }}</button>
+                  }
+                </div>
+              } @else if (form.app_input) {
+                <span class="field-hint">{{ i18n.t('automations.form.noAppMatch') }}</span>
+              }
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">{{ i18n.t('automations.form.probePattern') }}</span>
+                <input type="text" [(ngModel)]="form.pattern" [placeholder]="i18n.t('automations.form.patternOptional')" />
+              </label>
+              <label class="field">
+                <span class="field-label">{{ i18n.t('automations.form.cooldownSeconds') }}</span>
+                <input type="number" min="0" [(ngModel)]="form.cooldown_seconds" />
+              </label>
+            </div>
+
+            <label class="field checkbox-field">
+              <input type="checkbox" [(ngModel)]="form.draft_only" />
+              <span>{{ i18n.t('automations.form.draftOnly') }}</span>
+            </label>
+            <span class="field-hint">{{ i18n.t('automations.form.draftOnlyHint') }}</span>
+
+            <label class="field checkbox-field">
+              <input type="checkbox" [(ngModel)]="form.keep_alive" />
+              <span>{{ i18n.t('automations.form.keepAlive') }}</span>
+            </label>
+            <span class="field-hint">{{ i18n.t('automations.form.keepAliveHint') }}</span>
+            @if (form.keep_alive) {
+              <label class="field">
+                <span class="field-label">{{ i18n.t('automations.form.keepAliveInterval') }}</span>
+                <input type="number" min="30" [(ngModel)]="form.keep_alive_interval" />
+              </label>
+            }
+
+            <span class="field-hint">{{ i18n.t('automations.form.notificationHint') }}</span>
+          } @else {
+            <label class="field">
+              <span class="field-label">{{ i18n.t('automations.form.probePattern') }}</span>
+              <input type="text" [(ngModel)]="form.pattern" placeholder="钉钉|DingTalk" />
+            </label>
+            <span class="field-hint">{{ i18n.t('automations.form.probePatternHint') }}</span>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">{{ i18n.t('automations.form.pollSeconds') }}</span>
+                <input type="number" min="5" [(ngModel)]="form.poll_seconds" />
+              </label>
+              <label class="field">
+                <span class="field-label">{{ i18n.t('automations.form.cooldownSeconds') }}</span>
+                <input type="number" min="0" [(ngModel)]="form.cooldown_seconds" />
+              </label>
+            </div>
+          }
+        }
+
+        <label class="field checkbox-field">
+          <input type="checkbox" [(ngModel)]="form.enabled" />
+          <span>{{ i18n.t('automations.form.enabled') }}</span>
+        </label>
+
+        @if (saveError()) {
+          <div class="banner error">{{ saveError() }}</div>
+        }
+      </div>
+
+      <div class="form-foot">
+        <button type="button" class="btn ghost" (click)="closeForm()">{{ i18n.t('automations.form.cancel') }}</button>
+        <button type="button" class="btn primary" [disabled]="isSaving()" (click)="save()">
+          {{ isSaving() ? i18n.t('automations.form.saving') : i18n.t('automations.form.save') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (renameTarget()) {
+  <div class="form-overlay" (click)="closeRename()">
+    <div class="rename-panel" (click)="$event.stopPropagation()">
+      <h3>{{ i18n.t('automations.rename.title') }}</h3>
+      <p class="rename-pkg">{{ renameTarget() }}</p>
+      <input
+        type="text"
+        [(ngModel)]="renameValue"
+        (keyup.enter)="saveRename()"
+        [placeholder]="i18n.t('automations.rename.placeholder')"
+      />
+      <div class="rename-actions">
+        <button type="button" class="btn ghost" (click)="closeRename()">
+          {{ i18n.t('automations.rename.cancel') }}
+        </button>
+        <button type="button" class="btn primary" (click)="saveRename()">
+          {{ i18n.t('automations.rename.save') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-confirm-dialog
+  [open]="confirmDelete() !== null"
+  [title]="i18n.t('automations.action.delete')"
+  [message]="i18n.t('automations.confirmDelete') + ' ' + (confirmDelete()?.name ?? '')"
+  [confirmLabel]="i18n.t('automations.action.delete')"
+  [cancelLabel]="i18n.t('common.cancel')"
+  (confirmed)="performRemove()"
+  (cancelled)="confirmDelete.set(null)"
+/>

@@ -32,7 +32,7 @@
     <!-- Task entry section -->
     <section class="hero-section">
       <h1 class="hero-title">
-        What would you like to do on your phone?
+        {{ i18n.t('home.hero.title') }}
       </h1>
     </section>
 
@@ -50,7 +50,7 @@
           } @else {
             <span class="material-symbols-outlined tab-icon">tune</span>
           }
-          <span class="tab-label">System Setup & Prerequisites</span>
+          <span class="tab-label">{{ i18n.t('home.tabs.setup') }}</span>
         </button>
 
         <button
@@ -64,7 +64,7 @@
           } @else {
             <span class="material-symbols-outlined tab-icon">rocket_launch</span>
           }
-          <span class="tab-label">Launch Autonomous Task</span>
+          <span class="tab-label">{{ i18n.t('home.tabs.launch') }}</span>
         </button>
       </div>
     </div>
@@ -90,9 +90,9 @@
     </div>
     <div class="step-info">
       <div class="step-title-row">
-        <h3 class="step-title">System & Environment</h3>
+        <h3 class="step-title">{{ i18n.t('home.env.title') }}</h3>
       </div>
-      <p class="step-desc">Core tools, Android debug bridge, and video recording runtime</p>
+      <p class="step-desc">{{ i18n.t('home.env.desc') }}</p>
     </div>
 
     <button
@@ -100,10 +100,10 @@
       class="btn-header-action"
       [disabled]="isRefreshingDiagnostics()"
       (click)="refreshReadiness()"
-      title="Re-check all system dependencies"
+      [title]="i18n.t('home.env.recheckTitle')"
     >
       <span class="material-symbols-outlined" [class.spinning]="isRefreshingDiagnostics()">refresh</span>
-      <span>{{ isRefreshingDiagnostics() ? 'Checking...' : 'Re-check' }}</span>
+      <span>{{ isRefreshingDiagnostics() ? i18n.t('home.env.checking') : i18n.t('home.env.recheck') }}</span>
     </button>
   </div>
 
@@ -117,7 +117,7 @@
         </div>
         <div class="install-bar-text">
           <div class="install-bar-title-row">
-            <div class="install-bar-title">Automated Dependency Setup</div>
+            <div class="install-bar-title">{{ i18n.t('home.env.autoSetup') }}</div>
             <div class="os-selector-pills">
               <button type="button" class="os-pill" [class.active]="effectiveOs() === 'linux'"
                 (click)="setSelectedOs('linux')">Linux</button>
@@ -127,7 +127,7 @@
                 (click)="setSelectedOs('windows')">Windows</button>
             </div>
           </div>
-          <div class="install-bar-desc">Run in terminal to install ADB, FFmpeg, scrcpy, and project dependencies:</div>
+          <div class="install-bar-desc">{{ i18n.t('home.env.installHint') }}</div>
         </div>
       </div>
       <div class="code-box small-box">
@@ -136,7 +136,7 @@
           (click)="copyToClipboard(oneClickSetupCmd(), 'one_click_deps')">
           <span class="material-symbols-outlined">{{ copiedId() === 'one_click_deps' ? 'check' : 'content_copy'
             }}</span>
-          <span>{{ copiedId() === 'one_click_deps' ? 'Copied!' : 'Copy' }}</span>
+          <span>{{ copiedId() === 'one_click_deps' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
         </button>
       </div>
     </div>
@@ -153,8 +153,8 @@
             <span class="material-symbols-outlined item-icon">terminal</span>
           </div>
           <div class="item-title-group">
-            <div class="item-name">Python Runtime</div>
-            <div class="item-subtitle">{{ pythonProbe()?.summary || 'Checking…' }}</div>
+            <div class="item-name">{{ i18n.t('home.env.python') }}</div>
+            <div class="item-subtitle">{{ pythonProbe()?.summary || i18n.t('home.env.checkingDots') }}</div>
           </div>
           <div class="item-status">
             <span class="status-dot" [class.dot-pass]="pythonProbe()?.status === 'pass'" [class.dot-fail]="pythonProbe()?.status === 'fail'"></span>
@@ -170,7 +170,7 @@
                 (click)="copyToClipboard('uv python install 3.12', 'py_install')">
                 <span class="material-symbols-outlined">{{ copiedId() === 'py_install' ? 'check' : 'content_copy'
                   }}</span>
-                <span>{{ copiedId() === 'py_install' ? 'Copied!' : 'Copy' }}</span>
+                <span>{{ copiedId() === 'py_install' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
               </button>
             </div>
           </div>
@@ -186,8 +186,8 @@
             <span class="material-symbols-outlined item-icon">construction</span>
           </div>
           <div class="item-title-group">
-            <div class="item-name">Android Platform-Tools</div>
-            <div class="item-subtitle">{{ !adbProbe() ? 'Checking…' : (adbProbe()?.metadata?.['installed'] ? 'ADB Installed' : 'ADB Missing') }}</div>
+            <div class="item-name">{{ i18n.t('home.env.adbTools') }}</div>
+            <div class="item-subtitle">{{ !adbProbe() ? i18n.t('home.env.checkingDots') : (adbProbe()?.metadata?.['installed'] ? i18n.t('home.env.adbInstalled') : i18n.t('home.env.adbMissing')) }}</div>
           </div>
           <div class="item-status">
             <span class="status-dot" [class.dot-pass]="adbProbe()?.metadata?.['installed']" [class.dot-fail]="adbProbe()?.status === 'fail'"></span>
@@ -203,7 +203,7 @@
                 (click)="copyToClipboard(adbInstallCmd(), 'env_adb_cmd')">
                 <span class="material-symbols-outlined">{{ copiedId() === 'env_adb_cmd' ? 'check' : 'content_copy'
                   }}</span>
-                <span>{{ copiedId() === 'env_adb_cmd' ? 'Copied!' : 'Copy' }}</span>
+                <span>{{ copiedId() === 'env_adb_cmd' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
               </button>
             </div>
           </div>
@@ -219,8 +219,8 @@
             <span class="material-symbols-outlined item-icon">tune</span>
           </div>
           <div class="item-title-group">
-            <div class="item-name">System Configuration</div>
-            <div class="item-subtitle">{{ configProbe()?.summary || 'Config Valid' }}</div>
+            <div class="item-name">{{ i18n.t('home.env.sysConfig') }}</div>
+            <div class="item-subtitle">{{ configProbe()?.summary || i18n.t('home.env.configValid') }}</div>
           </div>
           <div class="item-status">
             <span class="status-dot" [class.dot-pass]="configProbe()?.status === 'pass'" [class.dot-fail]="configProbe()?.status === 'fail'"></span>
@@ -236,7 +236,7 @@
                 (click)="copyToClipboard('artemis init', 'cfg_init')">
                 <span class="material-symbols-outlined">{{ copiedId() === 'cfg_init' ? 'check' : 'content_copy'
                   }}</span>
-                <span>{{ copiedId() === 'cfg_init' ? 'Copied!' : 'Copy' }}</span>
+                <span>{{ copiedId() === 'cfg_init' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
               </button>
             </div>
           </div>
@@ -252,8 +252,8 @@
             <span class="material-symbols-outlined item-icon">videocam</span>
           </div>
           <div class="item-title-group">
-            <div class="item-name">Video Toolchain</div>
-            <div class="item-subtitle">{{ toolchainProbe()?.summary || 'FFmpeg & scrcpy' }}</div>
+            <div class="item-name">{{ i18n.t('home.env.videoToolchain') }}</div>
+            <div class="item-subtitle">{{ toolchainProbe()?.summary || i18n.t('home.env.ffmpegScrcpy') }}</div>
           </div>
           <div class="item-status">
             <span class="status-dot" [class.dot-pass]="toolchainProbe()?.status === 'pass'" [class.dot-fail]="toolchainProbe()?.status !== 'pass'"></span>
@@ -269,7 +269,7 @@
                 (click)="copyToClipboard(toolchainInstallCmd(), 'install_toolchain')">
                 <span class="material-symbols-outlined">{{ copiedId() === 'install_toolchain' ? 'check' : 'content_copy'
                   }}</span>
-                <span>{{ copiedId() === 'install_toolchain' ? 'Copied!' : 'Copy' }}</span>
+                <span>{{ copiedId() === 'install_toolchain' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
               </button>
             </div>
           </div>
@@ -296,9 +296,9 @@
     </div>
     <div class="step-info">
       <div class="step-title-row">
-        <h3 class="step-title">AI Model Setup</h3>
+        <h3 class="step-title">{{ i18n.t('home.model.title') }}</h3>
       </div>
-      <p class="step-desc">Google Gemini or custom LLM providers (OpenAI, Claude, Ollama)</p>
+      <p class="step-desc">{{ i18n.t('home.model.desc') }}</p>
     </div>
   </div>
 
@@ -328,9 +328,9 @@
           <div class="choice-text">
             <div class="choice-title-row">
               <span class="choice-title">Google Gemini</span>
-              <span class="tag-badge tag-rec">Recommended</span>
+              <span class="tag-badge tag-rec">{{ i18n.t('home.model.recommended') }}</span>
             </div>
-            <p class="choice-desc">Fast multimodal reasoning with free API key from Google AI Studio.</p>
+            <p class="choice-desc">{{ i18n.t('home.model.geminiDesc') }}</p>
           </div>
         </div>
       </div>
@@ -346,10 +346,9 @@
           </div>
           <div class="choice-text">
             <div class="choice-title-row">
-              <span class="choice-title">Custom Configuration</span>
+              <span class="choice-title">{{ i18n.t('home.model.customTitle') }}</span>
             </div>
-            <p class="choice-desc">Define models in <code>config/artemis.jsonc</code> & keys in <code>.env</code>
-              (OpenAI, Claude, Ollama).</p>
+            <p class="choice-desc">{{ i18n.t('home.model.customDescPre') }} <code>config/artemis.jsonc</code> {{ i18n.t('home.model.customDescMid') }} <code>.env</code> {{ i18n.t('home.model.customDescPost') }}</p>
           </div>
         </div>
       </div>
@@ -362,12 +361,12 @@
       <div class="input-box-header">
         <div class="header-label">
           <span class="material-symbols-outlined label-icon">vpn_key</span>
-          <span>Enter Gemini API Key:</span>
+          <span>{{ i18n.t('home.model.geminiKeyLabel') }}</span>
         </div>
         <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer"
           class="btn-header-link">
           <span class="material-symbols-outlined">open_in_new</span>
-          <span>Get Free API Key (Google AI Studio)</span>
+          <span>{{ i18n.t('home.model.getFreeKey') }}</span>
         </a>
       </div>
 
@@ -376,11 +375,11 @@
           <span class="material-symbols-outlined key-prefix-icon">key</span>
           <input [type]="showGeminiKey() ? 'text' : 'password'" class="unified-key-input"
             [class.is-masked]="!showGeminiKey()" [ngModel]="geminiKeyInput()"
-            (ngModelChange)="onGeminiKeyChange($event)" placeholder="Enter Gemini API Key (e.g. AIzaSy...)"
+            (ngModelChange)="onGeminiKeyChange($event)" [placeholder]="i18n.t('home.model.geminiKeyPlaceholder')"
             spellcheck="false" autocomplete="off" />
 
           <!-- Visibility Toggle -->
-          <button type="button" class="btn-icon-action" [title]="showGeminiKey() ? 'Mask Key' : 'Show Plaintext'"
+          <button type="button" class="btn-icon-action" [title]="showGeminiKey() ? i18n.t('home.model.maskKey') : i18n.t('home.model.showPlaintext')"
             (click)="toggleGeminiKeyVisibility()">
             <span class="material-symbols-outlined">
               {{ showGeminiKey() ? 'visibility_off' : 'visibility' }}
@@ -389,7 +388,7 @@
 
           <!-- Copy Button -->
           @if (geminiKeyInput()) {
-          <button type="button" class="btn-icon-action" title="Copy API Key"
+          <button type="button" class="btn-icon-action" [title]="i18n.t('home.model.copyApiKey')"
             (click)="copyToClipboard(geminiKeyInput(), 'gemini_key_field')">
             <span class="material-symbols-outlined" [class.text-emerald]="copiedId() === 'gemini_key_field'">
               {{ copiedId() === 'gemini_key_field' ? 'check' : 'content_copy' }}
@@ -403,22 +402,22 @@
           [disabled]="isSavingGeminiKey() || isTestingGeminiKey() || (!isGeminiModified() && !geminiKeyInput().trim())" (click)="saveGeminiKey()">
           @if (isSavingGeminiKey()) {
           <span class="material-symbols-outlined spin">sync</span>
-          <span>{{ geminiKeyInput().trim() ? 'Verifying & Saving...' : 'Clearing...' }}</span>
+          <span>{{ geminiKeyInput().trim() ? i18n.t('home.model.verifyingSaving') : i18n.t('home.model.clearing') }}</span>
           } @else {
           <span class="material-symbols-outlined">{{ geminiKeyInput().trim() ? 'save' : 'delete_outline' }}</span>
-          <span>{{ !geminiKeyInput().trim() ? 'Clear Key' : (isGeminiModified() ? 'Save & Apply' : 'Save Key') }}</span>
+          <span>{{ !geminiKeyInput().trim() ? i18n.t('home.model.clearKey') : (isGeminiModified() ? i18n.t('home.model.saveApply') : i18n.t('home.model.saveKey')) }}</span>
           }
         </button>
 
         <!-- Test Button -->
-        <button type="button" class="btn-unified-test" title="Test if Gemini API key is valid"
+        <button type="button" class="btn-unified-test" [title]="i18n.t('home.model.testGeminiTitle')"
           [disabled]="isTestingGeminiKey() || isSavingGeminiKey() || !geminiKeyInput().trim()" (click)="testGeminiKey()">
           @if (isTestingGeminiKey()) {
           <span class="material-symbols-outlined spin">sync</span>
-          <span>Testing...</span>
+          <span>{{ i18n.t('home.model.testing') }}</span>
           } @else {
           <span class="material-symbols-outlined">network_check</span>
-          <span>Test Key</span>
+          <span>{{ i18n.t('home.model.testKey') }}</span>
           }
         </button>
       </div>
@@ -443,13 +442,13 @@
         <div class="toggle-bar-left">
           <span class="material-symbols-outlined icon-ocr">document_scanner</span>
           <div class="toggle-bar-titles">
-            <span class="ocr-main-title">Optional: Google Cloud Vision OCR</span>
+            <span class="ocr-main-title">{{ i18n.t('home.ocr.optionalTitle') }}</span>
           </div>
         </div>
 
         <div class="toggle-bar-right">
           @if (isOcrConfigured()) {
-            <span class="status-dot dot-pass" title="OCR Configured"></span>
+            <span class="status-dot dot-pass" [title]="i18n.t('home.ocr.configured')"></span>
           }
           <span class="material-symbols-outlined caret-icon">
             {{ showOcrConfig() ? 'expand_less' : 'expand_more' }}
@@ -460,7 +459,7 @@
       @if (showOcrConfig()) {
       <div class="ocr-content-body">
         <p class="ocr-help-desc">
-          Provides screen text coordinate grounding to improve element detection and interaction accuracy on text-heavy apps.
+          {{ i18n.t('home.ocr.helpDesc') }}
         </p>
 
         <!-- Input Box -->
@@ -468,7 +467,7 @@
           <div class="input-box-header">
             <div class="header-label">
               <span class="material-symbols-outlined label-icon">key</span>
-              <span>Cloud Vision API Key:</span>
+              <span>{{ i18n.t('home.ocr.keyLabel') }}</span>
             </div>
           </div>
 
@@ -477,10 +476,10 @@
               <span class="material-symbols-outlined key-prefix-icon">key</span>
               <input [type]="showOcrKey() ? 'text' : 'password'" class="unified-key-input" [class.is-masked]="!showOcrKey()"
                 [ngModel]="ocrKeyInput()" (ngModelChange)="onOcrKeyChange($event)"
-                placeholder="Enter Vision OCR API Key (e.g. AIzaSy...)" spellcheck="false" autocomplete="off" />
+                [placeholder]="i18n.t('home.model.ocrKeyPlaceholder')" spellcheck="false" autocomplete="off" />
           
               <!-- Visibility Toggle -->
-              <button type="button" class="btn-icon-action" [title]="showOcrKey() ? 'Mask Key' : 'Show Plaintext'"
+              <button type="button" class="btn-icon-action" [title]="showOcrKey() ? i18n.t('home.model.maskKey') : i18n.t('home.model.showPlaintext')"
                 (click)="toggleOcrKeyVisibility()">
                 <span class="material-symbols-outlined">
                   {{ showOcrKey() ? 'visibility_off' : 'visibility' }}
@@ -489,7 +488,7 @@
           
               <!-- Copy Button -->
               @if (ocrKeyInput()) {
-              <button type="button" class="btn-icon-action" title="Copy API Key"
+              <button type="button" class="btn-icon-action" [title]="i18n.t('home.model.copyApiKey')"
                 (click)="copyToClipboard(ocrKeyInput(), 'ocr_key_field')">
                 <span class="material-symbols-outlined" [class.text-emerald]="copiedId() === 'ocr_key_field'">
                   {{ copiedId() === 'ocr_key_field' ? 'check' : 'content_copy' }}
@@ -503,22 +502,22 @@
               [disabled]="isSavingOcrKey() || isTestingOcrKey() || (!isOcrModified() && !ocrKeyInput().trim())" (click)="saveOcrKey()">
               @if (isSavingOcrKey()) {
               <span class="material-symbols-outlined spin">sync</span>
-              <span>{{ ocrKeyInput().trim() ? 'Verifying & Saving...' : 'Clearing...' }}</span>
+              <span>{{ ocrKeyInput().trim() ? i18n.t('home.model.verifyingSaving') : i18n.t('home.model.clearing') }}</span>
               } @else {
               <span class="material-symbols-outlined">{{ ocrKeyInput().trim() ? 'save' : 'delete_outline' }}</span>
-              <span>{{ !ocrKeyInput().trim() ? 'Clear Key' : (isOcrModified() ? 'Save & Apply' : 'Save Key') }}</span>
+              <span>{{ !ocrKeyInput().trim() ? i18n.t('home.model.clearKey') : (isOcrModified() ? i18n.t('home.model.saveApply') : i18n.t('home.model.saveKey')) }}</span>
               }
             </button>
 
             <!-- Test Button -->
-            <button type="button" class="btn-unified-test" title="Test if Vision OCR key is valid"
+            <button type="button" class="btn-unified-test" [title]="i18n.t('home.model.testOcrTitle')"
               [disabled]="isTestingOcrKey() || isSavingOcrKey() || !ocrKeyInput().trim()" (click)="testOcrKey()">
               @if (isTestingOcrKey()) {
               <span class="material-symbols-outlined spin">sync</span>
-              <span>Testing...</span>
+              <span>{{ i18n.t('home.model.testing') }}</span>
               } @else {
               <span class="material-symbols-outlined">network_check</span>
-              <span>Test Key</span>
+              <span>{{ i18n.t('home.model.testKey') }}</span>
               }
             </button>
           </div>
@@ -549,25 +548,25 @@
           <div class="inspector-header-left">
             <span class="material-symbols-outlined header-icon">tune</span>
             <div class="inspector-header-titles">
-              <span class="inspector-title">Active Model Configuration</span>
-              <span class="inspector-subtitle">Defined in
+              <span class="inspector-title">{{ i18n.t('home.config.activeTitle') }}</span>
+              <span class="inspector-subtitle">{{ i18n.t('home.config.definedIn') }}
                 <code>{{ modelConfigEnv()?.config_path || 'config/artemis.jsonc' }}</code></span>
             </div>
           </div>
           <div class="inspector-header-actions">
-            <button type="button" class="btn-file-action" title="Copy file path"
+            <button type="button" class="btn-file-action" [title]="i18n.t('home.config.copyFilePath')"
               (click)="copyToClipboard(modelConfigEnv()?.config_path || 'config/artemis.jsonc', 'config_path_btn')"
             >
               <span class="material-symbols-outlined" [class.text-emerald]="copiedId() === 'config_path_btn'">
                 {{ copiedId() === 'config_path_btn' ? 'check' : 'content_copy' }}
               </span>
-              <span>Copy Path</span>
+              <span>{{ i18n.t('home.config.copyPath') }}</span>
               </button>
               <button type="button" class="btn-file-action btn-toggle-code" (click)="toggleFullConfigFile()">
                 <span class="material-symbols-outlined">
                   {{ showFullConfigFile() ? 'unfold_less' : 'code' }}
                 </span>
-                <span>{{ showFullConfigFile() ? 'Hide JSONC' : 'View JSONC' }}</span>
+                <span>{{ showFullConfigFile() ? i18n.t('home.config.hideJsonc') : i18n.t('home.config.viewJsonc') }}</span>
             </button>
           </div>
           </div>
@@ -575,7 +574,7 @@
           <!-- Model Summary Row -->
           <div class="inspector-summary-row">
             <div class="summary-metric">
-              <span class="metric-label">Default Model</span>
+              <span class="metric-label">{{ i18n.t('home.config.defaultModel') }}</span>
               <div class="metric-val-pill">
                 <span class="provider-dot"></span>
                 <span class="provider-name">{{ modelConfigEnv()?.default_model?.provider || 'google' }}</span>
@@ -586,7 +585,7 @@
           
             @if (modelConfigEnv()?.default_model?.fallback) {
             <div class="summary-metric">
-              <span class="metric-label">Fallback Model</span>
+              <span class="metric-label">{{ i18n.t('home.config.fallbackModel') }}</span>
               <div class="metric-val-pill secondary">
                 <span>{{ modelConfigEnv()?.default_model?.fallback?.provider }}/{{
                   modelConfigEnv()?.default_model?.fallback?.model }}</span>
@@ -610,17 +609,17 @@
           <div class="inspector-header-left">
             <span class="material-symbols-outlined header-icon">vpn_key</span>
             <div class="inspector-header-titles">
-              <span class="inspector-title">Environment Variables & API Keys</span>
-              <span class="inspector-subtitle">Loaded from <code>{{ modelConfigEnv()?.env_path || '.env' }}</code></span>
+              <span class="inspector-title">{{ i18n.t('home.config.envTitle') }}</span>
+              <span class="inspector-subtitle">{{ i18n.t('home.config.loadedFrom') }} <code>{{ modelConfigEnv()?.env_path || '.env' }}</code></span>
             </div>
           </div>
       
-          <button type="button" class="btn-file-action" title="Copy file path"
+          <button type="button" class="btn-file-action" [title]="i18n.t('home.config.copyFilePath')"
             (click)="copyToClipboard(modelConfigEnv()?.env_path || '.env', 'env_path_btn')">
           <span class="material-symbols-outlined" [class.text-emerald]="copiedId() === 'env_path_btn'">
             {{ copiedId() === 'env_path_btn' ? 'check' : 'content_copy' }}
           </span>
-          <span>Copy Path</span>
+          <span>{{ i18n.t('home.config.copyPath') }}</span>
           </button>
         </div>
         
@@ -635,7 +634,7 @@
               @if (envItem.is_set) {
               <span class="badge-env-pass">
                 <span class="material-symbols-outlined">check_circle</span>
-                <span>Configured</span>
+                <span>{{ i18n.t('home.config.configured') }}</span>
                 @if (envItem.preview) {
                 <code class="key-preview">({{ envItem.preview }})</code>
                 }
@@ -643,7 +642,7 @@
               } @else {
               <span class="badge-env-unset">
                 <span class="material-symbols-outlined">radio_button_unchecked</span>
-                <span>Not Set</span>
+                <span>{{ i18n.t('home.config.notSet') }}</span>
               </span>
               }
             </div>
@@ -672,9 +671,9 @@
             </div>
             <div class="step-info">
               <div class="step-title-row">
-                <h3 class="step-title">Android Device & Emulator Connection</h3>
+                <h3 class="step-title">{{ i18n.t('home.device.title') }}</h3>
               </div>
-              <p class="step-desc">Local emulator, attached phone, wireless device, or another ADB server</p>
+              <p class="step-desc">{{ i18n.t('home.device.desc') }}</p>
             </div>
 
             <button
@@ -683,7 +682,7 @@
               (click)="toggleConnectionMethods()"
             >
               <span class="material-symbols-outlined">swap_horiz</span>
-              <span>{{ showConnectionMethods() ? 'Hide Options' : 'Change Connection' }}</span>
+              <span>{{ showConnectionMethods() ? i18n.t('home.device.hideOptions') : i18n.t('home.device.changeConnection') }}</span>
             </button>
 
             <button
@@ -691,17 +690,17 @@
               class="btn-restart-adb"
               [disabled]="isRestartingAdb()"
               (click)="restartAdbServer()"
-              [title]="isRemoteAdbServer() ? 'Refresh devices without stopping the remote ADB server' : 'Restart local ADB daemon'"
+              [title]="isRemoteAdbServer() ? i18n.t('home.device.refreshTitle') : i18n.t('home.device.restartTitle')"
             >
               @if (isRestartingAdb()) {
               <span class="material-symbols-outlined spinning">sync</span>
-              <span>Restarting...</span>
+              <span>{{ i18n.t('home.device.restarting') }}</span>
               } @else if (adbRestartFeedback()) {
               <span class="material-symbols-outlined feedback-done">check</span>
               <span class="feedback-text">{{ adbRestartFeedback() }}</span>
               } @else {
               <span class="material-symbols-outlined">sync</span>
-              <span>{{ isRemoteAdbServer() ? 'Refresh Devices' : 'Restart ADB' }}</span>
+              <span>{{ isRemoteAdbServer() ? i18n.t('home.device.refreshDevices') : i18n.t('home.device.restartAdb') }}</span>
               }
             </button>
           </div>
@@ -723,7 +722,7 @@
                     </div>
                     <div class="device-hero-meta">
                       @if (activeDevice()?.is_emulator) {
-                        <span>Virtual Device</span>
+                        <span>{{ i18n.t('home.device.virtualDevice') }}</span>
                         <span class="meta-dot">·</span>
                       }
                       <span>{{ activeDevice()?.serial }}</span>
@@ -738,21 +737,21 @@
                       @if (isRemoteAdbServer()) {
                         <span class="meta-dot">·</span>
                         <span class="remote-endpoint-label">
-                          Remote via {{ adbServerStatus()?.endpoint?.host }}:{{ adbServerStatus()?.endpoint?.port }}
+                          {{ i18n.t('home.device.remoteVia') }} {{ adbServerStatus()?.endpoint?.host }}:{{ adbServerStatus()?.endpoint?.port }}
                         </span>
                       }
                     </div>
                   </div>
                   <div class="device-hero-status">
                     <span class="status-dot dot-pass"></span>
-                    <span class="status-text">Connected</span>
+                    <span class="status-text">{{ i18n.t('home.device.connected') }}</span>
                   </div>
                 </div>
 
                 <!-- Multi-Device Switcher if multiple devices detected -->
                 @if (connectedDevices().length > 1) {
                   <div class="multi-device-switcher">
-                    <span class="switcher-label">Select Active Device:</span>
+                    <span class="switcher-label">{{ i18n.t('home.device.selectActive') }}</span>
                     <div class="switcher-chips">
                       @for (dev of connectedDevices(); track dev.serial) {
                         <button
@@ -766,7 +765,7 @@
                           </span>
                           <span>{{ dev.model || dev.serial }}</span>
                           @if (dev.serial === activeDevice()?.serial) {
-                            <span class="active-check">✓ Active</span>
+                            <span class="active-check">{{ i18n.t('home.device.active') }}</span>
                           }
                         </button>
                       }
@@ -788,21 +787,21 @@
                       <div class="tracker-titles">
                         <div class="tracker-main-heading">
                           <h4 class="tracker-title">
-                            Launching Android Emulator: <span class="avd-highlight">{{ emulatorLaunchState()?.avd_name || activeDevice()?.serial || 'Virtual Device' }}</span>
+                            {{ i18n.t('home.emulator.launching') }} <span class="avd-highlight">{{ emulatorLaunchState()?.avd_name || activeDevice()?.serial || i18n.t('home.device.virtualDevice') }}</span>
                           </h4>
-                          <span class="stage-tag-badge">{{ emulatorLaunchState()?.status === 'booting' ? 'OS Booting' : 'Starting' }}</span>
+                          <span class="stage-tag-badge">{{ emulatorLaunchState()?.status === 'booting' ? i18n.t('home.emulator.osBooting') : i18n.t('home.emulator.starting') }}</span>
                         </div>
-                        <p class="tracker-subtitle">{{ emulatorLaunchState()?.stage_message || 'Initializing Android Virtual Device...' }}</p>
+                        <p class="tracker-subtitle">{{ emulatorStageText() }}</p>
                       </div>
                     </div>
                     <div class="tracker-actions">
                       <button type="button" class="btn-toggle-logs" [class.active]="showLaunchLogs()" (click)="toggleLaunchLogs()">
                         <span class="material-symbols-outlined">terminal</span>
-                        <span>{{ showLaunchLogs() ? 'Hide Logs' : 'View Boot Logs' }}</span>
+                        <span>{{ showLaunchLogs() ? i18n.t('home.emulator.hideLogs') : i18n.t('home.emulator.viewLogs') }}</span>
                       </button>
-                      <button type="button" class="btn-stop-emu" (click)="stopEmulator()" title="Terminate emulator process">
+                      <button type="button" class="btn-stop-emu" (click)="stopEmulator()" [title]="i18n.t('home.emulator.terminateTitle')">
                         <span class="material-symbols-outlined">cancel</span>
-                        <span>Stop</span>
+                        <span>{{ i18n.t('home.emulator.stop') }}</span>
                       </button>
                     </div>
                   </div>
@@ -817,7 +816,7 @@
                           <span class="spinner-tiny"></span>
                         }
                       </div>
-                      <span class="step-label">1. Process Start</span>
+                      <span class="step-label">{{ i18n.t('home.emulator.step1') }}</span>
                     </div>
 
                     <div class="step-line" [class.done]="emulatorLaunchState()?.progress_percent! >= 35"></div>
@@ -832,7 +831,7 @@
                           <span>2</span>
                         }
                       </div>
-                      <span class="step-label">2. ADB Handshake</span>
+                      <span class="step-label">{{ i18n.t('home.emulator.step2') }}</span>
                     </div>
 
                     <div class="step-line" [class.done]="emulatorLaunchState()?.progress_percent! >= 65"></div>
@@ -847,7 +846,7 @@
                           <span>3</span>
                         }
                       </div>
-                      <span class="step-label">3. Android OS Boot</span>
+                      <span class="step-label">{{ i18n.t('home.emulator.step3') }}</span>
                     </div>
 
                     <div class="step-line" [class.done]="emulatorLaunchState()?.status === 'ready'"></div>
@@ -856,7 +855,7 @@
                       <div class="step-circle">
                         <span class="material-symbols-outlined check-icon">check_circle</span>
                       </div>
-                      <span class="step-label">4. Ready</span>
+                      <span class="step-label">{{ i18n.t('home.emulator.step4') }}</span>
                     </div>
                   </div>
 
@@ -866,10 +865,10 @@
                       <div class="progress-bar-fill" [style.width.%]="emulatorLaunchState()?.progress_percent || 25"></div>
                     </div>
                     <div class="progress-bar-meta">
-                      <span class="progress-percent">{{ emulatorLaunchState()?.progress_percent || 25 }}% Complete</span>
+                      <span class="progress-percent">{{ i18n.t('home.emulator.percentComplete', {percent: emulatorLaunchState()?.progress_percent || 25}) }}</span>
                       <span class="progress-timer">
                         <span class="material-symbols-outlined timer-icon">timer</span>
-                        Elapsed: {{ emulatorLaunchState()?.elapsed_seconds || 0 }}s
+                        {{ i18n.t('home.emulator.elapsed', {seconds: emulatorLaunchState()?.elapsed_seconds || 0}) }}
                       </span>
                     </div>
                   </div>
@@ -877,7 +876,7 @@
                   <!-- Helpful Status Notice -->
                   <div class="boot-tip-banner">
                     <span class="material-symbols-outlined tip-icon">info</span>
-                    <span>Android virtualization cold boot usually takes 20-45 seconds. Live progress is actively tracked above—please do not click launch repeatedly.</span>
+                    <span>{{ i18n.t('home.emulator.bootTip') }}</span>
                   </div>
 
                   <!-- Expandable Console Log Stream -->
@@ -886,14 +885,14 @@
                       <div class="logs-header">
                         <div class="logs-header-left">
                           <span class="material-symbols-outlined">terminal</span>
-                          <span>Emulator Console Stream (stdout / stderr)</span>
+                          <span>{{ i18n.t('home.emulator.consoleStream') }}</span>
                         </div>
                         <button type="button" class="btn-copy-logs" (click)="copyToClipboard(emulatorLaunchState()?.logs?.join('\n') || '', 'boot_logs')">
                           <span class="material-symbols-outlined">{{ copiedId() === 'boot_logs' ? 'check' : 'content_copy' }}</span>
-                          <span>{{ copiedId() === 'boot_logs' ? 'Copied' : 'Copy Logs' }}</span>
+                          <span>{{ copiedId() === 'boot_logs' ? i18n.t('common.copied') : i18n.t('home.emulator.copyLogs') }}</span>
                         </button>
                       </div>
-                      <pre class="logs-body">@if (emulatorLaunchState()?.logs?.length) {@for (log of emulatorLaunchState()?.logs; track log) {<div class="log-line">{{ log }}</div>}} @else {<div class="log-empty">Waiting for process output...</div>}</pre>
+                      <pre class="logs-body">@if (emulatorLaunchState()?.logs?.length) {@for (log of emulatorLaunchState()?.logs; track log) {<div class="log-line">{{ log }}</div>}} @else {<div class="log-empty">{{ i18n.t('home.emulator.waitingOutput') }}</div>}</pre>
                     </div>
                   }
                 </div>
@@ -910,11 +909,11 @@
                         <span class="material-symbols-outlined failed-icon">error</span>
                       </div>
                       <div class="failed-titles">
-                        <h4 class="failed-title">Emulator Launch Failed</h4>
-                        <p class="failed-desc">{{ emulatorLaunchState()?.error || 'The Android emulator process failed to start or crashed during initialization.' }}</p>
+                        <h4 class="failed-title">{{ i18n.t('home.emulator.failedTitle') }}</h4>
+                        <p class="failed-desc">{{ emulatorLaunchState()?.error || i18n.t('home.emulator.failedDesc') }}</p>
                       </div>
                     </div>
-                    <button type="button" class="btn-dismiss-failed" (click)="dismissEmulatorStatus()" title="Dismiss error">
+                    <button type="button" class="btn-dismiss-failed" (click)="dismissEmulatorStatus()" [title]="i18n.t('home.emulator.dismissTitle')">
                       <span class="material-symbols-outlined">close</span>
                     </button>
                   </div>
@@ -922,10 +921,10 @@
                   @if (emulatorLaunchState()?.logs?.length) {
                     <div class="failed-logs-box">
                       <div class="logs-header">
-                        <span>Process Output / Failure Logs:</span>
+                        <span>{{ i18n.t('home.emulator.failureLogs') }}</span>
                         <button type="button" class="btn-copy-logs" (click)="copyToClipboard(emulatorLaunchState()?.logs?.join('\n') || '', 'fail_logs')">
                           <span class="material-symbols-outlined">{{ copiedId() === 'fail_logs' ? 'check' : 'content_copy' }}</span>
-                          <span>{{ copiedId() === 'fail_logs' ? 'Copied' : 'Copy Logs' }}</span>
+                          <span>{{ copiedId() === 'fail_logs' ? i18n.t('common.copied') : i18n.t('home.emulator.copyLogs') }}</span>
                         </button>
                       </div>
                       <pre class="failed-logs-pre">@for (log of emulatorLaunchState()?.logs; track log) {<div class="log-line">{{ log }}</div>}</pre>
@@ -936,15 +935,15 @@
                     @if (emulatorLaunchState()?.avd_name) {
                       <button type="button" class="btn-retry-launch" [disabled]="isRemoteAdbServer()" (click)="launchAvdEmulator(emulatorLaunchState()!.avd_name!)">
                         <span class="material-symbols-outlined">refresh</span>
-                        <span>Retry Launch ({{ emulatorLaunchState()?.avd_name }})</span>
+                        <span>{{ i18n.t('home.emulator.retryLaunch', {name: emulatorLaunchState()?.avd_name}) }}</span>
                       </button>
                     }
                     <button type="button" class="btn-restart-adb-sub" (click)="restartAdbServer()">
                       <span class="material-symbols-outlined">sync</span>
-                      <span>Restart ADB Server</span>
+                      <span>{{ i18n.t('home.emulator.restartAdbServer') }}</span>
                     </button>
                     <button type="button" class="btn-dismiss-flat" (click)="dismissEmulatorStatus()">
-                      <span>Dismiss</span>
+                      <span>{{ i18n.t('home.emulator.dismiss') }}</span>
                     </button>
                   </div>
                 </div>
@@ -968,13 +967,13 @@
                       </div>
                       <div class="method-info">
                         <div class="method-title-row">
-                          <span class="method-title">Android Emulator</span>
+                          <span class="method-title">{{ i18n.t('home.conn.emulator') }}</span>
                         </div>
                         <span class="method-desc">
                           @if (installedAvds().length > 0) {
-                            {{ installedAvds().length }} local virtual device{{ installedAvds().length > 1 ? 's' : '' }} available
+                            {{ i18n.t('home.conn.avdAvailable', {count: installedAvds().length}) }}
                           } @else {
-                            Launch a local Android Virtual Device
+                            {{ i18n.t('home.conn.launchLocal') }}
                           }
                         </span>
                       </div>
@@ -996,9 +995,9 @@
                       </div>
                       <div class="method-info">
                         <div class="method-title-row">
-                          <span class="method-title">USB Cable</span>
+                          <span class="method-title">{{ i18n.t('home.conn.usb') }}</span>
                         </div>
-                        <span class="method-desc">Connect physical phone via USB</span>
+                        <span class="method-desc">{{ i18n.t('home.conn.usbDesc') }}</span>
                       </div>
                       </div>
                       <div class="method-card-right">
@@ -1018,9 +1017,9 @@
                       </div>
                       <div class="method-info">
                         <div class="method-title-row">
-                          <span class="method-title">Wireless ADB</span>
+                          <span class="method-title">{{ i18n.t('home.conn.wifi') }}</span>
                         </div>
-                        <span class="method-desc">Connect over local Wi-Fi</span>
+                        <span class="method-desc">{{ i18n.t('home.conn.wifiDesc') }}</span>
                       </div>
                       </div>
                       <div class="method-card-right">
@@ -1040,9 +1039,9 @@
                       </div>
                       <div class="method-info">
                         <div class="method-title-row">
-                          <span class="method-title">Remote Computer</span>
+                          <span class="method-title">{{ i18n.t('home.conn.remote') }}</span>
                         </div>
-                        <span class="method-desc">Phone connected to another computer</span>
+                        <span class="method-desc">{{ i18n.t('home.conn.remoteDesc') }}</span>
                       </div>
                     </div>
                     <div class="method-card-right">
@@ -1056,9 +1055,8 @@
                     <div class="active-remote-copy">
                       <span class="material-symbols-outlined">hub</span>
                       <span>
-                        Artemis is currently using
-                        <strong>{{ adbServerStatus()?.endpoint?.host }}:{{ adbServerStatus()?.endpoint?.port }}</strong>.
-                        Switch to local ADB before using a local emulator, USB cable, or Wireless ADB.
+                        {{ i18n.t('home.conn.remoteActivePre') }}
+                        <strong>{{ adbServerStatus()?.endpoint?.host }}:{{ adbServerStatus()?.endpoint?.port }}</strong>{{ i18n.t('home.conn.remoteActivePost') }}
                       </span>
                     </div>
                     <button
@@ -1068,7 +1066,7 @@
                       (click)="switchToLocalAdbServer()"
                     >
                       <span class="material-symbols-outlined" [class.spinning]="isSwitchingToLocalAdb()">sync</span>
-                      <span>{{ isSwitchingToLocalAdb() ? 'Switching...' : 'Use Local ADB' }}</span>
+                      <span>{{ isSwitchingToLocalAdb() ? i18n.t('home.conn.switching') : i18n.t('home.conn.useLocal') }}</span>
                     </button>
                   </div>
                 }
@@ -1082,8 +1080,8 @@
                         <div class="section-header-bar">
                           <div class="section-title-group">
                             <span class="material-symbols-outlined header-icon">devices</span>
-                            <span class="section-title">Installed Virtual Devices (AVD)</span>
-                            <span class="count-badge">{{ installedAvds().length }} Available</span>
+                            <span class="section-title">{{ i18n.t('home.avd.installedTitle') }}</span>
+                            <span class="count-badge">{{ i18n.t('home.avd.available', {count: installedAvds().length}) }}</span>
                           </div>
                         </div>
 
@@ -1097,7 +1095,7 @@
                                 <div class="avd-meta">
                                   <div class="avd-heading">
                                     <span class="avd-name">{{ avd }}</span>
-                                    <span class="avd-type-pill">Virtual Device</span>
+                                    <span class="avd-type-pill">{{ i18n.t('home.device.virtualDevice') }}</span>
                                   </div>
                                 </div>
                               </div>
@@ -1109,14 +1107,14 @@
                                   [class.launching]="launchingAvd() === avd || (isEmulatorLaunching() && emulatorLaunchState()?.avd_name === avd)"
                                   [disabled]="isEmulatorLaunching() || isRemoteAdbServer()"
                                   (click)="launchAvdEmulator(avd)"
-                                  [title]="isEmulatorLaunching() ? 'An emulator is currently launching...' : 'Launch ' + avd"
+                                  [title]="isEmulatorLaunching() ? i18n.t('home.avd.launchingTip') : i18n.t('home.avd.launchTip', {name: avd})"
                                 >
                                   @if (launchingAvd() === avd || (isEmulatorLaunching() && emulatorLaunchState()?.avd_name === avd)) {
                                     <span class="spinner-icon"></span>
-                                    <span>{{ emulatorLaunchState()?.status === 'booting' ? 'Booting OS' : 'Starting' }} ({{ emulatorLaunchState()?.elapsed_seconds || 0 }}s)</span>
+                                    <span>{{ emulatorLaunchState()?.status === 'booting' ? i18n.t('home.emulator.osBooting') : i18n.t('home.emulator.starting') }} ({{ emulatorLaunchState()?.elapsed_seconds || 0 }}s)</span>
                                   } @else {
                                     <span class="material-symbols-outlined action-icon">play_arrow</span>
-                                    <span>Launch</span>
+                                    <span>{{ i18n.t('home.avd.launch') }}</span>
                                   }
                                 </button>
                               </div>
@@ -1133,7 +1131,7 @@
                             </div>
                             <div class="banner-titles">
                               <div class="banner-title-row">
-                                <h4 class="empty-title">No Android Virtual Devices (AVD) Detected</h4>
+                                <h4 class="empty-title">{{ i18n.t('home.avd.noneTitle') }}</h4>
                                 <div class="os-selector-pills">
                                   <button type="button" class="os-pill" [class.active]="effectiveOs() === 'linux'"
                                     (click)="setSelectedOs('linux')">Linux</button>
@@ -1143,7 +1141,7 @@
                                     (click)="setSelectedOs('windows')">Windows</button>
                                 </div>
                               </div>
-                              <p class="empty-desc">Follow the step-by-step instructions below to install and start an emulator:</p>
+                              <p class="empty-desc">{{ i18n.t('home.avd.noneDesc') }}</p>
                             </div>
                           </div>
 
@@ -1155,7 +1153,7 @@
                               (click)="setEmulatorSetupMode('studio')"
                             >
                               <span class="material-symbols-outlined pill-icon">desktop_windows</span>
-                              <span>Android Studio (GUI)</span>
+                              <span>{{ i18n.t('home.avd.studioGui') }}</span>
                             </button>
                             <button
                               type="button"
@@ -1164,7 +1162,7 @@
                               (click)="setEmulatorSetupMode('cli')"
                             >
                               <span class="material-symbols-outlined pill-icon">terminal</span>
-                              <span>Command Line (CLI)</span>
+                              <span>{{ i18n.t('home.avd.cli') }}</span>
                             </button>
                           </div>
                         </div>
@@ -1177,9 +1175,9 @@
                                 <span class="step-number-badge">1</span>
                                 <span class="material-symbols-outlined step-card-icon">download</span>
                               </div>
-                              <div class="step-card-title">Install Android Studio</div>
+                              <div class="step-card-title">{{ i18n.t('home.avd.s1Title') }}</div>
                               <div class="step-card-desc">
-                                Download for {{ effectiveOs() === 'darwin' ? 'macOS' : (effectiveOs() === 'windows' ? 'Windows' : 'Linux') }} from <a href="https://developer.android.com/studio" target="_blank" rel="noopener" class="guide-link">developer.android.com/studio</a> and install.
+                                {{ i18n.t('home.avd.s1DescPre') }} <a href="https://developer.android.com/studio" target="_blank" rel="noopener" class="guide-link">developer.android.com/studio</a> {{ i18n.t('home.avd.s1DescMid') }} {{ effectiveOs() === 'darwin' ? 'macOS' : (effectiveOs() === 'windows' ? 'Windows' : 'Linux') }} {{ i18n.t('home.avd.s1DescPost') }}
                               </div>
                             </div>
 
@@ -1188,9 +1186,9 @@
                                 <span class="step-number-badge">2</span>
                                 <span class="material-symbols-outlined step-card-icon">developer_mode</span>
                               </div>
-                              <div class="step-card-title">Open Device Manager</div>
+                              <div class="step-card-title">{{ i18n.t('home.avd.s2Title') }}</div>
                               <div class="step-card-desc">
-                                On Studio welcome screen, open <strong>More Actions &gt; Virtual Device Manager</strong> (or <strong>Tools &gt; Device Manager</strong>).
+                                {{ i18n.t('home.avd.s2DescPre') }} <strong>More Actions &gt; Virtual Device Manager</strong> {{ i18n.t('home.avd.s2DescMid') }} <strong>Tools &gt; Device Manager</strong>{{ i18n.t('home.avd.s2DescPost') }}
                               </div>
                             </div>
 
@@ -1199,9 +1197,9 @@
                                 <span class="step-number-badge">3</span>
                                 <span class="material-symbols-outlined step-card-icon">add_circle</span>
                               </div>
-                              <div class="step-card-title">Create Virtual Device</div>
+                              <div class="step-card-title">{{ i18n.t('home.avd.s3Title') }}</div>
                               <div class="step-card-desc">
-                                Click <strong>Create Device</strong>, choose <strong>Pixel 8</strong>, select <strong>Android 14 (API 34)</strong>, and click <strong>Finish</strong>.
+                                {{ i18n.t('home.avd.s3DescPre') }} <strong>Create Device</strong>{{ i18n.t('home.avd.s3DescMid1') }} <strong>Pixel 8</strong>{{ i18n.t('home.avd.s3DescMid2') }} <strong>Android 14 (API 34)</strong>{{ i18n.t('home.avd.s3DescMid3') }} <strong>Finish</strong>{{ i18n.t('home.avd.s3DescPost') }}
                               </div>
                             </div>
 
@@ -1210,9 +1208,9 @@
                                 <span class="step-number-badge">4</span>
                                 <span class="material-symbols-outlined step-card-icon">play_arrow</span>
                               </div>
-                              <div class="step-card-title">Launch Emulator</div>
+                              <div class="step-card-title">{{ i18n.t('home.avd.s4Title') }}</div>
                               <div class="step-card-desc">
-                                Click ▶ <strong>Play</strong> in Device Manager. Artemis will detect and connect to it automatically!
+                                {{ i18n.t('home.avd.s4DescPre') }} <strong>Play</strong> {{ i18n.t('home.avd.s4DescPost') }}
                               </div>
                             </div>
                           </div>
@@ -1232,7 +1230,7 @@
                                   <button type="button" class="btn-copy-code" [class.copied]="copiedId() === 'emu_kvm'"
                                     (click)="copyToClipboard(emuHypervisorCmd(), 'emu_kvm')">
                                     <span class="material-symbols-outlined">{{ copiedId() === 'emu_kvm' ? 'check' : 'content_copy' }}</span>
-                                    <span>{{ copiedId() === 'emu_kvm' ? 'Copied!' : 'Copy' }}</span>
+                                    <span>{{ copiedId() === 'emu_kvm' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
                                   </button>
                                 </div>
                               </div>
@@ -1241,15 +1239,15 @@
                             <div class="cli-step-item">
                               <div class="step-badge-num">2</div>
                               <div class="step-content">
-                                <div class="step-title">Download Emulator & System Image (API 34)</div>
-                                <p class="step-text">Install Android 14 Google APIs system image using SDK Manager:</p>
+                                <div class="step-title">{{ i18n.t('home.avd.cli2Title') }}</div>
+                                <p class="step-text">{{ i18n.t('home.avd.cli2Desc') }}</p>
                                 <div class="code-box small-box">
                                   <span class="terminal-prefix">{{ effectiveOs() === 'windows' ? 'PS>' : '$' }}</span>
                                   <code class="code-text">{{ emuSdkInstallCmd() }}</code>
                                   <button type="button" class="btn-copy-code" [class.copied]="copiedId() === 'emu_sdk'"
                                     (click)="copyToClipboard(emuSdkInstallCmd(), 'emu_sdk')">
                                     <span class="material-symbols-outlined">{{ copiedId() === 'emu_sdk' ? 'check' : 'content_copy' }}</span>
-                                    <span>{{ copiedId() === 'emu_sdk' ? 'Copied!' : 'Copy' }}</span>
+                                    <span>{{ copiedId() === 'emu_sdk' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
                                   </button>
                                 </div>
                               </div>
@@ -1258,15 +1256,15 @@
                             <div class="cli-step-item">
                               <div class="step-badge-num">3</div>
                               <div class="step-content">
-                                <div class="step-title">Create Virtual Device (Pixel 8 AVD)</div>
-                                <p class="step-text">Initialize a new Android Virtual Device named <code>Pixel_8_API_34</code>:</p>
+                                <div class="step-title">{{ i18n.t('home.avd.cli3Title') }}</div>
+                                <p class="step-text">{{ i18n.t('home.avd.cli3DescPre') }} <code>Pixel_8_API_34</code>{{ i18n.t('home.avd.cli3DescPost') }}</p>
                                 <div class="code-box small-box">
                                   <span class="terminal-prefix">{{ effectiveOs() === 'windows' ? 'PS>' : '$' }}</span>
                                   <code class="code-text">{{ emuCreateAvdCmd() }}</code>
                                   <button type="button" class="btn-copy-code" [class.copied]="copiedId() === 'emu_create'"
                                     (click)="copyToClipboard(emuCreateAvdCmd(), 'emu_create')">
                                     <span class="material-symbols-outlined">{{ copiedId() === 'emu_create' ? 'check' : 'content_copy' }}</span>
-                                    <span>{{ copiedId() === 'emu_create' ? 'Copied!' : 'Copy' }}</span>
+                                    <span>{{ copiedId() === 'emu_create' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
                                   </button>
                                 </div>
                               </div>
@@ -1275,15 +1273,15 @@
                             <div class="cli-step-item">
                               <div class="step-badge-num">4</div>
                               <div class="step-content">
-                                <div class="step-title">Start the Emulator</div>
-                                <p class="step-text">Launch the virtual device (or add <code>-no-window</code> for headless execution):</p>
+                                <div class="step-title">{{ i18n.t('home.avd.cli4Title') }}</div>
+                                <p class="step-text">{{ i18n.t('home.avd.cli4DescPre') }} <code>-no-window</code> {{ i18n.t('home.avd.cli4DescPost') }}</p>
                                 <div class="code-box small-box">
                                   <span class="terminal-prefix">{{ effectiveOs() === 'windows' ? 'PS>' : '$' }}</span>
                                   <code class="code-text">emulator -avd Pixel_8_API_34 -no-boot-anim</code>
                                   <button type="button" class="btn-copy-code" [class.copied]="copiedId() === 'emu_run'"
                                     (click)="copyToClipboard('emulator -avd Pixel_8_API_34 -no-boot-anim', 'emu_run')">
                                     <span class="material-symbols-outlined">{{ copiedId() === 'emu_run' ? 'check' : 'content_copy' }}</span>
-                                    <span>{{ copiedId() === 'emu_run' ? 'Copied!' : 'Copy' }}</span>
+                                    <span>{{ copiedId() === 'emu_run' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
                                   </button>
                                 </div>
                               </div>
@@ -1301,7 +1299,7 @@
                   <div class="method-details-panel">
                     <div class="usb-guide-intro">
                       <span class="material-symbols-outlined intro-icon">cable</span>
-                      <span>Connect your Android phone via USB cable and enable USB Debugging:</span>
+                      <span>{{ i18n.t('home.usb.intro') }}</span>
                     </div>
 
                     <div class="steps-flow-grid">
@@ -1310,8 +1308,8 @@
                           <span class="step-number-badge">1</span>
                           <span class="material-symbols-outlined step-card-icon">usb</span>
                         </div>
-                        <div class="step-card-title">Connect USB Cable</div>
-                        <div class="step-card-desc">Plug your Android phone into this computer with a data cable.</div>
+                        <div class="step-card-title">{{ i18n.t('home.usb.s1Title') }}</div>
+                        <div class="step-card-desc">{{ i18n.t('home.usb.s1Desc') }}</div>
                       </div>
 
                       <div class="flow-step-card">
@@ -1319,9 +1317,8 @@
                           <span class="step-number-badge">2</span>
                           <span class="material-symbols-outlined step-card-icon">touch_app</span>
                         </div>
-                        <div class="step-card-title">Enable Developer Options</div>
-                        <div class="step-card-desc">In phone <strong>Settings > About Phone</strong>, tap <strong>Build Number</strong> 7
-                          times.</div>
+                        <div class="step-card-title">{{ i18n.t('home.usb.s2Title') }}</div>
+                        <div class="step-card-desc">{{ i18n.t('home.usb.s2DescPre') }} <strong>Settings > About Phone</strong>{{ i18n.t('home.usb.s2DescMid') }} <strong>Build Number</strong> {{ i18n.t('home.usb.s2DescPost') }}</div>
                       </div>
 
                       <div class="flow-step-card">
@@ -1329,8 +1326,8 @@
                           <span class="step-number-badge">3</span>
                           <span class="material-symbols-outlined step-card-icon">toggle_on</span>
                         </div>
-                        <div class="step-card-title">Enable USB Debugging</div>
-                        <div class="step-card-desc">In <strong>Settings > Developer Options</strong>, turn <strong>USB Debugging</strong> ON.
+                        <div class="step-card-title">{{ i18n.t('home.usb.s3Title') }}</div>
+                        <div class="step-card-desc">{{ i18n.t('home.usb.s3DescPre') }} <strong>Settings > Developer Options</strong>{{ i18n.t('home.usb.s3DescMid') }} <strong>USB Debugging</strong> {{ i18n.t('home.usb.s3DescPost') }}
                         </div>
                       </div>
 
@@ -1339,8 +1336,8 @@
                           <span class="step-number-badge">4</span>
                           <span class="material-symbols-outlined step-card-icon">verified_user</span>
                         </div>
-                        <div class="step-card-title">Authorize Computer</div>
-                        <div class="step-card-desc">Check <strong>"Always allow"</strong> and tap <strong>Allow</strong> on the phone prompt.
+                        <div class="step-card-title">{{ i18n.t('home.usb.s4Title') }}</div>
+                        <div class="step-card-desc">{{ i18n.t('home.usb.s4DescPre') }} <strong>"Always allow"</strong>{{ i18n.t('home.usb.s4DescMid') }} <strong>Allow</strong> {{ i18n.t('home.usb.s4DescPost') }}
                         </div>
                       </div>
                     </div>
@@ -1352,23 +1349,23 @@
                   <div class="method-details-panel">
                     <div class="wifi-guide-intro">
                       <span class="material-symbols-outlined intro-icon">wifi</span>
-                      <span>Connect your phone and computer on the same Wi-Fi network:</span>
+                      <span>{{ i18n.t('home.wifi.intro') }}</span>
                     </div>
                   
                     <!-- Interactive Wi-Fi Connection Generator Box -->
                     <div class="wifi-interactive-box">
                       <div class="wifi-form-row">
                         <div class="wifi-input-col ip-col">
-                          <label class="wifi-label">Device IP Address</label>
+                          <label class="wifi-label">{{ i18n.t('home.wifi.ipLabel') }}</label>
                           <div class="wifi-input-wrap">
                             <span class="material-symbols-outlined wrap-icon">router</span>
                             <input type="text" class="wifi-input" [ngModel]="wifiHost()" (ngModelChange)="wifiHost.set($event)"
-                              placeholder="e.g. 192.168.1.108" spellcheck="false" />
+                              [placeholder]="i18n.t('home.wifi.ipPlaceholder')" spellcheck="false" />
                           </div>
                         </div>
                   
                         <div class="wifi-input-col port-col">
-                          <label class="wifi-label">Port</label>
+                          <label class="wifi-label">{{ i18n.t('home.wifi.portLabel') }}</label>
                           <div class="wifi-input-wrap">
                             <span class="material-symbols-outlined wrap-icon">tag</span>
                             <input type="text" class="wifi-input" [ngModel]="wifiPort()" (ngModelChange)="wifiPort.set($event)"
@@ -1381,10 +1378,10 @@
                             (click)="connectWifiDevice()">
                             @if (isConnectingWifi()) {
                             <span class="material-symbols-outlined spinning">sync</span>
-                            <span>Connecting...</span>
+                            <span>{{ i18n.t('home.wifi.connecting') }}</span>
                             } @else {
                             <span class="material-symbols-outlined">bolt</span>
-                            <span>Connect</span>
+                            <span>{{ i18n.t('home.wifi.connect') }}</span>
                             }
                           </button>
                         </div>
@@ -1406,7 +1403,7 @@
                   <div class="info-callout-box">
                     <span class="material-symbols-outlined callout-icon">help_outline</span>
                     <div class="callout-text">
-                      Find IP & port in phone <strong>Settings > Developer Options > Wireless Debugging</strong>.
+                      {{ i18n.t('home.wifi.findIpPre') }} <strong>Settings > Developer Options > Wireless Debugging</strong> {{ i18n.t('home.wifi.findIpPost') }}
                       </div>
                     </div>
                   </div>
@@ -1417,13 +1414,13 @@
                   <div class="method-details-panel remote-adb-panel">
                     <div class="remote-guide-intro">
                       <span class="material-symbols-outlined intro-icon">hub</span>
-                      <span>Enter the host and port of an ADB server endpoint that this computer can access, so Artemis can discover and control a phone physically connected to another computer.</span>
+                      <span>{{ i18n.t('home.remote.intro') }}</span>
                     </div>
 
                     <div class="remote-adb-interactive-box">
                       <div class="remote-adb-form-row">
                         <div class="remote-adb-input-col host-col">
-                          <label class="remote-adb-label" for="remote-adb-host">ADB Server Host</label>
+                          <label class="remote-adb-label" for="remote-adb-host">{{ i18n.t('home.remote.hostLabel') }}</label>
                           <div class="remote-adb-input-wrap">
                             <span class="material-symbols-outlined wrap-icon">dns</span>
                             <input
@@ -1440,7 +1437,7 @@
                         </div>
 
                         <div class="remote-adb-input-col port-col">
-                          <label class="remote-adb-label" for="remote-adb-port">ADB Server Port</label>
+                          <label class="remote-adb-label" for="remote-adb-port">{{ i18n.t('home.remote.portLabel') }}</label>
                           <div class="remote-adb-input-wrap">
                             <span class="material-symbols-outlined wrap-icon">tag</span>
                             <input
@@ -1466,10 +1463,10 @@
                           >
                             @if (isConnectingRemoteAdb()) {
                               <span class="material-symbols-outlined spinning">sync</span>
-                              <span>Checking...</span>
+                              <span>{{ i18n.t('home.remote.checking') }}</span>
                             } @else {
                               <span class="material-symbols-outlined">bolt</span>
-                              <span>Test Connection</span>
+                              <span>{{ i18n.t('home.remote.testConnection') }}</span>
                             }
                           </button>
                         </div>
@@ -1481,7 +1478,7 @@
                           [ngModel]="rememberRemoteAdb()"
                           (ngModelChange)="rememberRemoteAdb.set($event)"
                         />
-                        <span>Remember this endpoint for future Artemis launches</span>
+                        <span>{{ i18n.t('home.remote.remember') }}</span>
                       </label>
 
                       @if (remoteAdbMessage()) {
@@ -1507,7 +1504,7 @@
                                 <span>{{ device.serial }}</span>
                               </div>
                               <span class="remote-device-state" [class.ready]="device.state === 'device'">
-                                {{ device.state === 'device' ? 'Ready' : device.state }}
+                                {{ device.state === 'device' ? i18n.t('home.remote.ready') : device.state }}
                               </span>
                             </div>
                           }
@@ -1523,17 +1520,17 @@
                         >
                           @if (isActivatingRemoteAdb()) {
                             <span class="material-symbols-outlined spinning">sync</span>
-                            <span>Connecting...</span>
+                            <span>{{ i18n.t('home.remote.connecting') }}</span>
                           } @else {
                             <span class="material-symbols-outlined">check</span>
-                            <span>{{ remoteAdbHasReadyDevice() ? 'Use Connection' : 'Use Anyway' }}</span>
+                            <span>{{ remoteAdbHasReadyDevice() ? i18n.t('home.remote.useConnection') : i18n.t('home.remote.useAnyway') }}</span>
                           }
                         </button>
                       }
                     </div>
 
                     <p class="remote-adb-explanation">
-                      Artemis sends all ADB commands to this server instead of the default local server. Any phone visible to that server becomes available to Artemis.
+                      {{ i18n.t('home.remote.explanation') }}
                     </p>
                   </div>
                 }
@@ -1548,7 +1545,7 @@
                   <span class="material-symbols-outlined alert-icon">lock</span>
                   <div class="locked-details">
                     <div class="locked-title">
-                      {{ adbProbe()?.summary === 'Device Locked' ? 'Device Is Locked' : 'Unable to Verify Lock State' }}
+                      {{ adbProbe()?.summary === 'Device Locked' ? i18n.t('home.locked.title') : i18n.t('home.locked.unknownTitle') }}
                     </div>
                     <div class="locked-desc">
                       {{ adbProbe()?.description }}
@@ -1556,14 +1553,14 @@
                   </div>
                   <button type="button" class="btn-check-unlock" [disabled]="isRefreshingDiagnostics()" (click)="refreshReadiness()">
                     <span class="material-symbols-outlined" [class.spinning]="isRefreshingDiagnostics()">refresh</span>
-                    <span>{{ isRefreshingDiagnostics() ? 'Checking...' : 'Check Again' }}</span>
+                    <span>{{ isRefreshingDiagnostics() ? i18n.t('home.locked.checking') : i18n.t('home.locked.checkAgain') }}</span>
                   </button>
                 </div>
 
                 <!-- Multi-Device Switcher if multiple devices detected -->
                 @if (connectedDevices().length > 1) {
                   <div class="multi-device-switcher" style="margin-top: 12px;">
-                    <span class="switcher-label">Select Active Device:</span>
+                    <span class="switcher-label">{{ i18n.t('home.device.selectActive') }}</span>
                     <div class="switcher-chips">
                       @for (dev of connectedDevices(); track dev.serial) {
                         <button
@@ -1577,7 +1574,7 @@
                           </span>
                           <span>{{ dev.model || dev.serial }}</span>
                           @if (dev.serial === activeDevice()?.serial) {
-                            <span class="active-check">✓ Active</span>
+                            <span class="active-check">{{ i18n.t('home.device.active') }}</span>
                           }
                         </button>
                       }
@@ -1593,14 +1590,14 @@
                 <div class="unauthorized-card">
                   <span class="material-symbols-outlined alert-icon">screen_lock_portrait</span>
                   <div class="unauth-details">
-                    <div class="unauth-title">USB Debugging Authorization Pending</div>
+                    <div class="unauth-title">{{ i18n.t('home.unauth.title') }}</div>
                     <div class="unauth-desc">
-                      Your Android device was detected, but it requires authorization. Please unlock your phone screen and tap <strong>"Allow USB Debugging"</strong>.
+                      {{ i18n.t('home.unauth.descPre') }} <strong>"Allow USB Debugging"</strong>{{ i18n.t('home.unauth.descPost') }}
                     </div>
                   </div>
                   <button type="button" class="btn-retry-auth" (click)="restartAdbServer()">
                     <span class="material-symbols-outlined">refresh</span>
-                    <span>{{ isRemoteAdbServer() ? 'Refresh Devices' : 'Restart ADB & Check' }}</span>
+                    <span>{{ isRemoteAdbServer() ? i18n.t('home.device.refreshDevices') : i18n.t('home.unauth.restartCheck') }}</span>
                   </button>
                 </div>
               </div>
@@ -1612,7 +1609,7 @@
                 <div class="error-msg-box">
                   <span class="material-symbols-outlined err-icon">error</span>
                   <div>
-                    <strong>Android Platform Tools (adb) not found.</strong> Please install ADB on your operating system:
+                    <strong>{{ i18n.t('home.adb.notFound') }}</strong> {{ i18n.t('home.adb.notFoundHint') }}
                   </div>
                 </div>
 
@@ -1621,7 +1618,7 @@
                     <div class="install-os">
                       <span>Linux (Ubuntu / Debian)</span>
                       @if (effectiveOs() === 'linux') {
-                      <span class="detected-badge">Detected</span>
+                      <span class="detected-badge">{{ i18n.t('home.adb.detected') }}</span>
                       }
                     </div>
                     <div class="code-box small-box">
@@ -1630,7 +1627,7 @@
                       <button type="button" class="btn-copy-code" [class.copied]="copiedId() === 'linux_adb'"
                         (click)="copyToClipboard('sudo apt-get install -y adb', 'linux_adb')">
                         <span class="material-symbols-outlined">{{ copiedId() === 'linux_adb' ? 'check' : 'content_copy' }}</span>
-                        <span>{{ copiedId() === 'linux_adb' ? 'Copied!' : 'Copy' }}</span>
+                        <span>{{ copiedId() === 'linux_adb' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
                       </button>
                     </div>
                   </div>
@@ -1639,7 +1636,7 @@
                     <div class="install-os">
                       <span>macOS (Homebrew)</span>
                       @if (effectiveOs() === 'darwin') {
-                      <span class="detected-badge">Detected</span>
+                      <span class="detected-badge">{{ i18n.t('home.adb.detected') }}</span>
                       }
                     </div>
                     <div class="code-box small-box">
@@ -1648,7 +1645,7 @@
                       <button type="button" class="btn-copy-code" [class.copied]="copiedId() === 'mac_adb'"
                         (click)="copyToClipboard('brew install android-platform-tools', 'mac_adb')">
                         <span class="material-symbols-outlined">{{ copiedId() === 'mac_adb' ? 'check' : 'content_copy' }}</span>
-                        <span>{{ copiedId() === 'mac_adb' ? 'Copied!' : 'Copy' }}</span>
+                        <span>{{ copiedId() === 'mac_adb' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
                       </button>
                     </div>
                   </div>
@@ -1657,7 +1654,7 @@
                     <div class="install-os">
                       <span>Windows (WinGet)</span>
                       @if (effectiveOs() === 'windows') {
-                      <span class="detected-badge">Detected</span>
+                      <span class="detected-badge">{{ i18n.t('home.adb.detected') }}</span>
                       }
                     </div>
                     <div class="code-box small-box">
@@ -1666,7 +1663,7 @@
                       <button type="button" class="btn-copy-code" [class.copied]="copiedId() === 'win_adb'"
                         (click)="copyToClipboard('winget install Google.PlatformTools', 'win_adb')">
                         <span class="material-symbols-outlined">{{ copiedId() === 'win_adb' ? 'check' : 'content_copy' }}</span>
-                        <span>{{ copiedId() === 'win_adb' ? 'Copied!' : 'Copy' }}</span>
+                        <span>{{ copiedId() === 'win_adb' ? i18n.t('common.copied') : i18n.t('common.copy') }}</span>
                       </button>
                     </div>
                   </div>
@@ -1685,16 +1682,106 @@
                 <span class="material-symbols-outlined step-check-icon">check</span>
               </div>
               <div class="ready-text-group">
-                <h4 class="ready-title">System Ready for Autonomous Tasks</h4>
-                <p class="ready-desc">All dependencies, AI model credentials, and Android device are verified and ready to run.</p>
+                <h4 class="ready-title">{{ i18n.t('home.ready.title') }}</h4>
+                <p class="ready-desc">{{ i18n.t('home.ready.desc') }}</p>
               </div>
             </div>
             <button type="button" class="btn-proceed-launch" (click)="setTab('launcher')">
-              <span>Launch Autonomous Task</span>
+              <span>{{ i18n.t('home.tabs.launch') }}</span>
               <span class="material-symbols-outlined rocket-icon">rocket_launch</span>
             </button>
           </div>
         }
+
+        <!-- Console preferences (persisted on the daemon) -->
+        <div class="guide-card prefs-card">
+          <div class="guide-card-header">
+            <div class="step-badge">
+              <span class="material-symbols-outlined">settings</span>
+            </div>
+            <div class="step-info">
+              <div class="step-title-row">
+                <h3 class="step-title">{{ i18n.t('settings.prefs.title') }}</h3>
+                @if (settingsService.saveState() === 'saving') {
+                  <span class="prefs-save-state">{{ i18n.t('settings.prefs.saving') }}</span>
+                } @else if (settingsService.saveState() === 'saved') {
+                  <span class="prefs-save-state is-saved">{{ i18n.t('settings.prefs.saved') }}</span>
+                } @else if (settingsService.saveState() === 'error') {
+                  <span class="prefs-save-state is-error">{{ i18n.t('settings.prefs.saveError') }}</span>
+                }
+              </div>
+              <p class="step-desc">{{ i18n.t('settings.prefs.desc') }}</p>
+            </div>
+          </div>
+
+          <div class="prefs-body">
+            <div class="pref-row">
+              <div class="pref-label">
+                <span class="pref-name">{{ i18n.t('settings.prefs.language') }}</span>
+                <span class="pref-hint">{{ i18n.t('settings.prefs.languageHint') }}</span>
+              </div>
+              <div class="pref-control lang-choice-group">
+                <button
+                  type="button"
+                  class="lang-choice"
+                  [class.active]="i18n.lang() === 'zh'"
+                  (click)="i18n.setLang('zh')"
+                >{{ i18n.t('settings.prefs.langZh') }}</button>
+                <button
+                  type="button"
+                  class="lang-choice"
+                  [class.active]="i18n.lang() === 'en'"
+                  (click)="i18n.setLang('en')"
+                >{{ i18n.t('settings.prefs.langEn') }}</button>
+              </div>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-label">
+                <span class="pref-name">{{ i18n.t('settings.prefs.screenOff') }}</span>
+                <span class="pref-hint">{{ i18n.t('settings.prefs.screenOffHint') }}</span>
+              </div>
+              <div class="pref-control">
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  [attr.aria-checked]="screenOff()"
+                  [class.on]="screenOff()"
+                  (click)="screenOff.set(!screenOff())"
+                >
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pref-row">
+              <div class="pref-label">
+                <span class="pref-name">{{ i18n.t('settings.prefs.unlockPin') }}</span>
+                <span class="pref-hint">{{ i18n.t('settings.prefs.unlockPinHint') }}</span>
+              </div>
+              <div class="pref-control">
+                <input
+                  type="password"
+                  class="pref-input"
+                  autocomplete="off"
+                  inputmode="numeric"
+                  [value]="unlockPin()"
+                  (input)="unlockPin.set($any($event.target).value.trim())"
+                />
+                <button
+                  type="button"
+                  class="pref-inline-btn"
+                  [disabled]="isTestingUnlock()"
+                  (click)="testUnlock()"
+                >{{ i18n.t('settings.prefs.unlockTest') }}</button>
+                @if (unlockTestMessage()) {
+                  <span class="unlock-test-result">{{ unlockTestMessage() }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
 
       </section>
     }
@@ -1711,8 +1798,8 @@
             <span class="material-symbols-outlined warn-icon">{{ adbProbe()?.summary === 'Device Locked' ? 'lock' : 'warning' }}</span>
             <span>
               {{ adbProbe()?.summary === 'Device Locked'
-                ? 'Android device is locked. Unlock it and enter the home screen before running a task.'
-                : 'Prerequisites incomplete: runtime, credentials, or Android device is not ready. Click here to open Setup Guide.' }}
+                ? i18n.t('home.launcher.lockedWarning')
+                : i18n.t('home.launcher.prereqWarning') }}
             </span>
             <span class="material-symbols-outlined arrow">arrow_forward</span>
           </div>
@@ -1727,11 +1814,11 @@
               <div class="suggestion-left">
                 <span class="material-symbols-outlined sparkle-icon">auto_awesome</span>
                 <span class="suggestion-text">
-                  Continuous monitoring or complex task detected. Recommended: <strong>Pro Mode</strong>
+                  {{ i18n.t('home.launcher.intentPre') }} <strong>{{ i18n.t('home.launcher.intentProMode') }}</strong>
                 </span>
               </div>
               <button type="button" class="btn-switch-pro" (click)="setProfile('pro')">
-                <span>Switch to Pro</span>
+                <span>{{ i18n.t('home.launcher.switchToPro') }}</span>
                 <span class="material-symbols-outlined btn-arrow">arrow_forward</span>
               </button>
             </div>
@@ -1745,7 +1832,7 @@
               rows="3"
               [(ngModel)]="taskGoal"
               [disabled]="isSubmitting()"
-              placeholder="Describe what you want to achieve on your phone (e.g. Open Gmail and search for latest emails)..."
+              [placeholder]="i18n.t('home.task.placeholder')"
               (keydown.control.enter)="runTask()"
               (keydown.meta.enter)="runTask()"
             ></textarea>
@@ -1761,14 +1848,14 @@
                 <p class="desc-line">
                   <span class="mode-name">Flash</span>
                   <span class="bullet">·</span>
-                  <span>Token-efficient, rapid <strong>3–5s/step</strong> decisions straight from the live screen. Best for everyday tasks with a clear path, however long they run.</span>
-                  <span class="limitation-tag">(No plan, no result check, no ADB commands)</span>
+                  <span>{{ i18n.t('home.launcher.flashDescPre') }} <strong>{{ i18n.t('home.launcher.flashDescSpeed') }}</strong> {{ i18n.t('home.launcher.flashDescPost') }}</span>
+                  <span class="limitation-tag">{{ i18n.t('home.launcher.flashLimitation') }}</span>
                 </p>
               } @else {
                 <p class="desc-line">
                   <span class="mode-name">Pro</span>
                   <span class="bullet">·</span>
-                  <span>Plans first, checks its results and recovers when a tap is blocked. Handles <strong>100+ step</strong> workflows and live phone monitoring (<strong>15–40s</strong> / step).</span>
+                  <span>{{ i18n.t('home.launcher.proDescPre') }} <strong>{{ i18n.t('home.launcher.proDescSteps') }}</strong>{{ i18n.t('home.launcher.proDescMid') }}<strong>{{ i18n.t('home.launcher.proDescLatency') }}</strong>{{ i18n.t('home.launcher.proDescPost') }}</span>
                 </p>
               }
             </div>
@@ -1792,7 +1879,7 @@
                   class="model-toggle-btn btn-flash"
                   [class.active]="selectedProfile() === 'flash'"
                   (click)="setProfile('flash')"
-                  title="Flash: fast single-look loop for everyday app tasks (3–5s/step)"
+                  [title]="i18n.t('home.launcher.flashTitle')"
                 >
                   <span class="material-symbols-outlined btn-icon">bolt</span>
                   <span class="btn-text">Flash</span>
@@ -1802,7 +1889,7 @@
                   class="model-toggle-btn btn-pro"
                   [class.active]="selectedProfile() === 'pro'"
                   (click)="setProfile('pro')"
-                  title="Pro: plans first, checks results and recovers from blocked steps. For long or complex tasks (15–40s/step)"
+                  [title]="i18n.t('home.launcher.proTitle')"
                 >
                   <span class="material-symbols-outlined btn-icon">psychology</span>
                   <span class="btn-text">Pro</span>
@@ -1812,7 +1899,7 @@
 
             <div class="bar-right">
               @if (taskGoal().length > 0) {
-                <span class="char-count">{{ taskGoal().length }} chars</span>
+                <span class="char-count">{{ i18n.t('home.launcher.charCount', { count: taskGoal().length }) }}</span>
               }
 
               <!-- Run Button -->
@@ -1821,13 +1908,13 @@
                 class="btn-run-composer"
                 [class.btn-run-pro]="selectedProfile() === 'pro'"
                 [disabled]="!taskGoal().trim() || isSubmitting() || !isReady()"
-                [title]="!isReady() ? (adbProbe()?.summary === 'Device Locked' ? 'Unlock the Android device before running' : 'Complete System Setup before running') : 'Run task'"
+                [title]="!isReady() ? (adbProbe()?.summary === 'Device Locked' ? i18n.t('home.launcher.unlockTitle') : i18n.t('home.launcher.setupTitle')) : i18n.t('home.launcher.runTitle')"
                 (click)="runTask()"
               >
                 @if (isSubmitting()) {
-                  <span class="spinner"></span><span>Starting...</span>
+                  <span class="spinner"></span><span>{{ i18n.t('home.launcher.starting') }}</span>
                 } @else {
-                  <span class="material-symbols-outlined run-icon">play_arrow</span><span>Run Task</span>
+                  <span class="material-symbols-outlined run-icon">play_arrow</span><span>{{ i18n.t('home.launcher.runTask') }}</span>
                 }
               </button>
             </div>
@@ -1838,8 +1925,8 @@
         @if (selectedProfile() === 'pro') {
           <div class="pro-outputter-standalone-card">
             <div class="outputter-card-header">
-              <span class="outputter-title">Expected Output</span>
-              <span class="outputter-optional-tag">(Optional)</span>
+              <span class="outputter-title">{{ i18n.t('home.outputter.title') }}</span>
+              <span class="outputter-optional-tag">{{ i18n.t('home.outputter.optional') }}</span>
             </div>
 
             <div class="outputter-input-wrapper">
@@ -1848,7 +1935,7 @@
                 class="outputter-standalone-input"
                 [ngModel]="expectedOutput()"
                 (ngModelChange)="expectedOutput.set($event)"
-                placeholder="Specify expected output or schema (e.g. 'Extract SMS verification code as JSON' or 'Summary of discounts and total price')..."
+                [placeholder]="i18n.t('home.outputter.placeholder')"
                 spellcheck="false"
               />
               @if (expectedOutput().trim()) {
@@ -1856,7 +1943,7 @@
                   type="button"
                   class="btn-clear-standalone"
                   (click)="expectedOutput.set('')"
-                  title="Clear expected output"
+                  [title]="i18n.t('home.outputter.clearTitle')"
                 >
                   <span class="material-symbols-outlined">close</span>
                 </button>
@@ -1867,9 +1954,9 @@
           <!-- Pro Mode Tuning Card: verification depth & explorer perception sliders -->
           <div class="pro-tuning-card" [class.tip-open]="activeTuningTip() !== null">
             <div class="tuning-card-header">
-              <span class="tuning-title">Pro settings</span>
+              <span class="tuning-title">{{ i18n.t('home.tuning.proSettings') }}</span>
               @if (!isTuningDefault()) {
-                <button type="button" class="btn-tuning-reset" (click)="resetTuning()" title="Back to the defaults">Reset</button>
+                <button type="button" class="btn-tuning-reset" (click)="resetTuning()" [title]="i18n.t('home.tuning.resetTitle')">{{ i18n.t('home.tuning.reset') }}</button>
               }
             </div>
 
@@ -1949,7 +2036,7 @@
                         </div>
                         <p class="tip-tagline">{{ slider.level.tagline }}</p>
                         <div class="tip-section">
-                          <span class="tip-section-title">What happens</span>
+                          <span class="tip-section-title">{{ i18n.t('home.tuning.whatHappens') }}</span>
                           <ul>
                             @for (line of slider.level.runs; track $index) {
                               <li>{{ line }}</li>
@@ -1958,7 +2045,7 @@
                         </div>
                         @if (slider.level.skips?.length) {
                           <div class="tip-section skips">
-                            <span class="tip-section-title">Not included</span>
+                            <span class="tip-section-title">{{ i18n.t('home.tuning.notIncluded') }}</span>
                             <ul>
                               @for (line of slider.level.skips; track $index) {
                                 <li>{{ line }}</li>
@@ -1967,7 +2054,7 @@
                           </div>
                         }
                         <div class="tip-best">
-                          <span class="tip-section-title">Use it for</span>
+                          <span class="tip-section-title">{{ i18n.t('home.tuning.useItFor') }}</span>
                           <span>{{ slider.level.bestFor }}</span>
                         </div>
                       </div>
@@ -1986,7 +2073,7 @@
             <div class="header-left">
               <div class="section-label">
                 <span class="material-symbols-outlined section-icon">auto_awesome</span>
-                <span class="label-text">Recommended Tasks</span>
+                <span class="label-text">{{ i18n.t('home.recommended.title') }}</span>
               </div>
 
               <!-- Filter Tabs -->
@@ -1997,7 +2084,7 @@
                   [class.active]="selectedCategory() === 'all'"
                   (click)="setCategory('all')"
                 >
-                  <span>All</span>
+                  <span>{{ i18n.t('home.recommended.all') }}</span>
                 </button>
 
                 <button
@@ -2027,7 +2114,7 @@
                   (click)="setCategory('cross_app')"
                 >
                   <span class="material-symbols-outlined tab-mini-icon">sync_alt</span>
-                  <span>Multi-App</span>
+                  <span>{{ i18n.t('home.recommended.multiApp') }}</span>
                 </button>
 
                 <button
@@ -2037,15 +2124,15 @@
                   (click)="setCategory('monitor')"
                 >
                   <span class="material-symbols-outlined tab-mini-icon">monitoring</span>
-                  <span>Monitor</span>
+                  <span>{{ i18n.t('home.recommended.monitor') }}</span>
                 </button>
               </div>
             </div>
 
             <div class="header-right">
-              <button type="button" class="btn-shuffle-suggestions" (click)="shuffleSuggestions()" title="Discover more tasks">
+              <button type="button" class="btn-shuffle-suggestions" (click)="shuffleSuggestions()" [title]="i18n.t('home.recommended.discoverTitle')">
                 <span class="material-symbols-outlined shuffle-icon">shuffle</span>
-                <span>Shuffle</span>
+                <span>{{ i18n.t('home.recommended.shuffle') }}</span>
               </button>
             </div>
           </div>
@@ -2063,7 +2150,7 @@
                 <div class="card-top-row">
                   <div class="app-icons-cluster">
                     @for (app of item.apps; track app.name) {
-                      <div class="app-icon-badge" [title]="app.name">
+                      <div class="app-icon-badge" [title]="appName(app)">
                         <span class="material-symbols-outlined">{{ app.icon }}</span>
                       </div>
                     }
@@ -2071,22 +2158,22 @@
                   </div>
 
                   <span class="mode-badge" [class.mode-pro]="item.profile === 'pro'" [class.mode-flash]="item.profile === 'flash'"
-                    [title]="item.profile === 'pro' ? 'Uses ARTEMIS Pro (Multi-Agent Cognitive State Graph)' : 'Uses ARTEMIS Flash (Reactive Fast Loop)'">
+                    [title]="item.profile === 'pro' ? i18n.t('home.recommended.usesPro') : i18n.t('home.recommended.usesFlash')">
                     {{ item.profile === 'pro' ? 'Pro' : 'Flash' }}
                   </span>
                 </div>
 
                 <!-- Middle Content: Title + Description -->
                 <div class="card-body">
-                  <h4 class="card-title">{{ item.title }}</h4>
-                  <p class="card-desc">{{ item.description }}</p>
+                  <h4 class="card-title">{{ taskText(item, 'title') }}</h4>
+                  <p class="card-desc">{{ taskText(item, 'description') }}</p>
                 </div>
 
                 <!-- Bottom Footer Row: Tag & Action -->
                 <div class="card-footer-row">
-                  <span class="tag-pill">{{ item.tag }}</span>
+                  <span class="tag-pill">{{ taskText(item, 'tag') }}</span>
                   <div class="use-prompt-action">
-                    <span>Use</span>
+                    <span>{{ i18n.t('home.recommended.use') }}</span>
                     <span class="material-symbols-outlined action-arrow">arrow_forward</span>
                   </div>
                 </div>

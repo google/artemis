@@ -43,6 +43,7 @@ from artemis.data_engine.engine import DataEngine
 from artemis.graph.state import State
 from artemis.runtime import trace_store
 from artemis.runtime.cancel_requests import watch_for_cancel_request
+from artemis.runtime.device_unlock import is_device_locked, unlock_with_pin
 from artemis.sdk.run_outcome import attach_test_summary, resolve_trace_suffix
 from artemis.sdk.types.agent import AgentConfig
 from artemis.utils.startup_progress import publish_startup_progress
@@ -209,28 +210,28 @@ class Agent(AgentBase):
         logger.info("✅ Artemis agent stopped.")
 
     async def _ensure_device_unlocked(self) -> None:
-        """Reject secure keyguard instead of allowing an agent to guess credentials."""
+        """Unlock with an operator-supplied PIN, otherwise reject the keyguard.
+
+        Upstream never guesses credentials. A PIN the operator stored in the
+        console (``ARTEMIS_UNLOCK_PIN``) is not a guess, so unattended runs
+        triggered by notifications can proceed past a locked screen.
+        """
         if self._adb_client is None:
             raise AgentError("ADB client is not initialized.")
 
-        device = self._adb_client.device(serial=self._device_context.device_id)
-        try:
-            trust_state = str(await asyncio.to_thread(device.shell, "dumpsys trust"))
-        except Exception as exc:
-            logger.warning(f"Could not inspect Android keyguard state: {exc}")
+        serial = self._device_context.device_id
+        if not await asyncio.to_thread(is_device_locked, serial):
             return
 
-        # The first deviceLocked value belongs to the current Android user;
-        # later entries may describe a separately locked work profile.
-        match = re.search(r"\bdeviceLocked=(?:true|1|false|0)\b", trust_state, re.IGNORECASE)
-        if match is None:
+        pin = os.environ.get("ARTEMIS_UNLOCK_PIN", "").strip()
+        if pin and await asyncio.to_thread(unlock_with_pin, serial, pin):
+            logger.info("🔓 Unlocked the device with the configured PIN.")
             return
-        value = match.group(0).split("=", 1)[1].lower()
-        if value in {"true", "1"}:
-            raise AgentError(
-                "Android secure keyguard is locked. Unlock the device manually before "
-                "running Artemis; automation will not guess a PIN, password, or pattern."
-            )
+
+        raise AgentError(
+            "Android secure keyguard is locked. Unlock the device manually before "
+            "running Artemis; automation will not guess a PIN, password, or pattern."
+        )
 
     async def _prepare_device_environment(self, context: ArtemisContext):
         """Prepare device environment flags (like forcing Web Accessibility) before the task runs."""

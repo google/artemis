@@ -1,0 +1,121 @@
+<div class="page">
+  <header class="page-head">
+    <div class="head-text">
+      <h2>{{ i18n.t('notifications.title') }}</h2>
+      <p class="subtitle">{{ i18n.t('notifications.subtitle') }}</p>
+    </div>
+    <div class="head-actions">
+      <button type="button" class="btn ghost" (click)="load()">
+        {{ i18n.t('notifications.refresh') }}
+      </button>
+      <button type="button" class="btn ghost danger" (click)="clearAll()">
+        {{ i18n.t('notifications.clear') }}
+      </button>
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <div class="banner info">{{ actionMessage() }}</div>
+  }
+
+  <div class="toolbar">
+    <select [ngModel]="appFilter()" (ngModelChange)="setAppFilter($event)">
+      <option value="">{{ i18n.t('notifications.filter.allApps') }}</option>
+      @for (pkg of packages(); track pkg.package) {
+        <option [value]="pkg.package">{{ packageLabel(pkg.package) }} ({{ pkg.total }})</option>
+      }
+    </select>
+
+    <select [ngModel]="ruleFilter()" (ngModelChange)="setRuleFilter($event)">
+      <option value="">{{ i18n.t('notifications.filter.allRules') }}</option>
+      @for (rule of rules(); track rule.id) {
+        <option [value]="rule.id">{{ rule.name }}</option>
+      }
+    </select>
+
+    <select [ngModel]="stateFilter()" (ngModelChange)="setStateFilter($event)">
+      <option value="">{{ i18n.t('notifications.filter.all') }}</option>
+      <option value="pending">{{ i18n.t('notifications.state.pending') }}</option>
+      <option value="dispatched">{{ i18n.t('notifications.state.dispatched') }}</option>
+      <option value="baseline">{{ i18n.t('notifications.state.baseline') }}</option>
+      <option value="expired">{{ i18n.t('notifications.state.expired') }}</option>
+    </select>
+
+    <div class="view-switch">
+      <button type="button" [class.active]="viewMode() === 'session'" (click)="setView('session')">
+        {{ i18n.t('notifications.view.session') }}
+      </button>
+      <button type="button" [class.active]="viewMode() === 'app'" (click)="setView('app')">
+        {{ i18n.t('notifications.view.app') }}
+      </button>
+      <button type="button" [class.active]="viewMode() === 'rule'" (click)="setView('rule')">
+        {{ i18n.t('notifications.view.rule') }}
+      </button>
+      <button type="button" [class.active]="viewMode() === 'time'" (click)="setView('time')">
+        {{ i18n.t('notifications.view.time') }}
+      </button>
+    </div>
+  </div>
+
+  @if (loadError()) {
+    <div class="banner error">{{ i18n.t('notifications.error.load') }}</div>
+  }
+
+  @if (isLoading()) {
+    <p class="muted">{{ i18n.t('notifications.loading') }}</p>
+  } @else if (groups().length === 0) {
+    <div class="empty">
+      <p class="empty-title">{{ i18n.t('notifications.empty') }}</p>
+      <p class="empty-hint">{{ i18n.t('notifications.emptyHint') }}</p>
+    </div>
+  } @else {
+    @for (group of groups(); track group.key) {
+      <section class="group">
+        <header class="group-head" (click)="toggleGroup(group.key)">
+          <span class="chevron" [class.collapsed]="isCollapsed(group.key)">
+            <span class="material-symbols-outlined">expand_more</span>
+          </span>
+          <span class="group-label">{{ group.label }}</span>
+          <span class="group-sub">{{ group.sublabel }}</span>
+          @if (group.pending > 0) {
+            <span class="badge pending">{{ group.pending }}</span>
+          }
+        </header>
+
+        @if (!isCollapsed(group.key)) {
+          <div class="group-body">
+            @for (item of group.items; track item.fingerprint) {
+              <article class="row" [class.summary]="item.is_group_summary">
+                <div class="row-meta">
+                  <span class="app">{{ packageLabel(item.package) }}</span>
+                  <span class="time">{{ formatTime(item.captured_at) }}</span>
+                  <span class="state" [class]="'state-' + item.state">{{ stateLabel(item.state) }}</span>
+                </div>
+                <div class="row-body">
+                  @if (item.title) {
+                    <span class="title">{{ item.title }}</span>
+                  }
+                  @if (item.is_group_summary) {
+                    <span class="text muted-text">{{ i18n.t('notifications.groupSummary') }}</span>
+                  } @else {
+                    <span class="text">{{ item.text }}</span>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="confirmClearOpen()"
+  [title]="i18n.t('notifications.clear')"
+  [message]="i18n.t('notifications.confirmClear')"
+  [confirmLabel]="i18n.t('notifications.clear')"
+  [cancelLabel]="i18n.t('common.cancel')"
+  (confirmed)="performClear()"
+  (cancelled)="confirmClearOpen.set(false)"
+/>

@@ -42,7 +42,7 @@ from artemis.config import (
 )
 from artemis.context import ArtemisContext
 from artemis.data_engine.trace import CURRENT_TRACE_ID, DataEngineCallbackHandler
-from artemis.llm.google import is_google_chat_model, is_google_provider
+from artemis.llm.google import is_gemini_model, is_google_chat_model, is_google_provider
 from artemis.llm.reliability import (
     CircuitBreaker,
     FailureCategory,
@@ -959,6 +959,27 @@ def _get_llm(
 
 
 get_llm: GetLLM = _get_llm
+
+
+def get_llm_for_model(
+    model_name: str,
+    *,
+    ctx: ArtemisContext | None = None,
+    node: str = "summarizer",
+    temperature: float = 0.0,
+) -> BaseChatModel:
+    """Build a chat model for a bare model name taken from a config knob.
+
+    Gemini-family names keep the native Google path, because they carry
+    provider-specific tuning (thinking budgets, safety settings). Any other
+    name belongs to a self-hosted or OpenAI-compatible endpoint, so it is
+    resolved through ``node`` — the provider, base URL and credentials then come
+    from the same configuration every other agent uses instead of being pinned
+    to Google.
+    """
+    if not is_gemini_model(model_name) and ctx is not None:
+        return get_llm(ctx, name=node)
+    return get_google_llm(model_name=model_name, temperature=temperature)
 
 
 class _ObservedFallback(FallbackRunner):

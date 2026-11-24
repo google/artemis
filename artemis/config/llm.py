@@ -194,6 +194,26 @@ def _expand_default_into_nodes(config_dict: dict) -> dict:
         utils_dict[util] = util_cfg
     result["utils"] = utils_dict
 
+    # Optional nodes default to None so get_agent() can resolve them to its own
+    # lightweight fallbacks. Only expand them when explicitly overridden under
+    # "nodes" in artemis.jsonc.
+    optional_nodes = (
+        "history_analyzer",
+        "validator_pixel_safety_net",
+        "planner_validation",
+        "output_analyzer",
+    )
+    for opt in optional_nodes:
+        if opt not in nodes_override:
+            continue
+        node_cfg = dict(default_model_cfg)
+        for k, v in nodes_override[opt].items():
+            if isinstance(v, dict) and isinstance(node_cfg.get(k), dict):
+                node_cfg[k] = {**node_cfg[k], **v}
+            else:
+                node_cfg[k] = v
+        result[opt] = node_cfg
+
     return result
 
 

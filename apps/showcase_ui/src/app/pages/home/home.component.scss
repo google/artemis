@@ -5166,3 +5166,178 @@ $text-light: #94a3b8;
     transform: translateY(0) scale(1);
   }
 }
+
+/* ========================================================================== */
+/* Console preferences card (language + screen-off), inside the setup guide   */
+/* ========================================================================== */
+.setup-guide-view .prefs-card {
+  .prefs-save-state {
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #64748b;
+    background: #f1f5f9;
+
+    &.is-saved {
+      color: #0f9d58;
+      background: rgba(15, 157, 88, 0.1);
+    }
+
+    &.is-error {
+      color: #d93025;
+      background: rgba(217, 48, 37, 0.1);
+    }
+  }
+
+  .prefs-body {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 20px 10px;
+  }
+
+  .pref-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f1f5f9;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .pref-label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+
+    .pref-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .pref-hint {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.45;
+    }
+  }
+
+  .pref-control {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .pref-input {
+    width: 160px;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: #0f172a;
+
+    &:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+  }
+
+  .pref-inline-btn {
+    margin-left: 10px;
+    padding: 8px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    font-size: 13px;
+    color: #334155;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: #6366f1;
+      color: #4f46e5;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  .unlock-test-result {
+    margin-left: 10px;
+    font-size: 12px;
+    color: #475569;
+  }
+
+  .lang-choice-group {
+    gap: 4px;
+    padding: 3px;
+    background: #f1f5f9;
+    border-radius: 10px;
+
+    .lang-choice {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #64748b;
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+
+      &:hover:not(.active) {
+        color: #0f172a;
+      }
+
+      &.active {
+        background: #ffffff;
+        color: #1a73e8;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+      }
+    }
+  }
+
+  .switch {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 11px;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: background 0.18s ease;
+
+    .switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      transition: transform 0.18s ease;
+    }
+
+    &.on {
+      background: #1a73e8;
+
+      .switch-thumb {
+        transform: translateX(18px);
+      }
+    }
+  }
+}
