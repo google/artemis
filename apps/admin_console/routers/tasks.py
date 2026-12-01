@@ -13,11 +13,14 @@
 # limitations under the License.
 
 import asyncio
-from contextlib import suppress
 import json
+from contextlib import suppress
 from typing import Any
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from pydantic import SecretStr
+
 from artemis.core.diagnostics import readiness_engine
 from artemis.runtime import DeviceExecutionLock, device_pool
 
@@ -67,7 +70,7 @@ async def get_task_catalog():
 
 
 @router.post("/api/run")
-async def run_task(request: RunRequest):
+async def run_task(request: RunRequest, http_request: Request = None):
     incoming_goals = []
     if request.goals:
         incoming_goals = request.goals
@@ -79,6 +82,53 @@ async def run_task(request: RunRequest):
             status_code=400,
             detail="Either 'goal' or 'goals' list must be provided.",
         )
+
+    model_options = {}
+    if request.model_override is not None:
+        if (
+            http_request is None
+            or http_request.client is None
+            or http_request.client.host not in {"127.0.0.1", "::1"}
+        ):
+            raise HTTPException(
+                status_code=403, detail="Per-run model overrides require a local node agent"
+            )
+        if not request.session_id or len(incoming_goals) != 1:
+            raise HTTPException(
+                status_code=422, detail="A model override requires one goal and a session ID"
+            )
+        model_options = {
+            "model_override": request.model_override,
+            "model_key": SecretStr(http_request.headers.get("X-Artemis-Run-Model-Key", "")),
+        }
+
+    from artemis.drivers.browser import (
+        configured_browser,
+        installed_engines,
+        slot_headless,
+        slot_available,
+    )
+
+    is_browser = request.device_platform == "browser"
+    if is_browser:
+        if not request.browser or not configured_browser(request.device_serial):
+            raise HTTPException(422, "Configure a browser slot and provide browser settings")
+        if request.app_path or request.locked_app_package or request.quality_tools:
+            raise HTTPException(
+                422, "Mobile app and quality capture tools are unavailable for browsers"
+            )
+        if request.browser.engine not in installed_engines():
+            raise HTTPException(422, "The requested browser engine is not installed on this node")
+        if request.browser.headless != slot_headless(request.device_serial):
+            raise HTTPException(422, "Browser launch mode does not match the configured slot")
+        if not slot_available(request.device_serial):
+            raise HTTPException(422, "Headed browser requires an available desktop DISPLAY")
+        model_options["browser"] = request.browser.model_dump()
+    elif request.browser or configured_browser(request.device_serial):
+        raise HTTPException(422, "Browser settings and slot require device_platform=browser")
+
+    if request.quality_tools is not None:
+        model_options["quality_tools"] = request.quality_tools
 
     # Idempotent SDK retries must never re-run device readiness checks. A task
     # can hold the device while its admission response is lost in transit; in
@@ -141,7 +191,17 @@ async def run_task(request: RunRequest):
     # prefers the diagnostics target preference, then any unlocked ready
     # device); the verified serial is bound below.
     target_serial = request.device_serial
-    device_probe = await readiness_engine.run_device_submission_probe(target_serial=target_serial)
+    from artemis.drivers.ios.appium_driver import configured_ios
+
+    if request.device_platform == "ios" and not configured_ios(target_serial):
+        raise HTTPException(422, "iOS target is not configured on this execution engine")
+    if request.device_platform == "android" and configured_ios(target_serial):
+        raise HTTPException(422, "Device platform does not match configured iPhone")
+    device_probe = (
+        None
+        if configured_ios(target_serial) or is_browser
+        else await readiness_engine.run_device_submission_probe(target_serial=target_serial)
+    )
     if device_probe and device_probe.summary in {"Device Locked", "Lock State Unknown"}:
         locked_serial = (
             device_probe.metadata.get("active_device", {}).get("serial") or target_serial or ""
@@ -178,6 +238,7 @@ async def run_task(request: RunRequest):
         ingress=request.ingress or "frontend",
         session_id=request.session_id,
         conversation_id=request.conversation_id,
+        **model_options,
     )
 
 
@@ -191,8 +252,19 @@ async def get_run_defaults():
     from artemis.config import load_agent_config, verification_level_for_checker
 
     agent_cfg = load_agent_config()
+    from artemis.tools.quality_tool import configured_quality_tools
+    from artemis.drivers.browser import installed_engines, browser_slots, headed_slots
+
     return {
         "verification_level": verification_level_for_checker(agent_cfg.checker),
+        "task_model_override": 1,
+        "ios_driver_version": 1,
+        "browser_driver_version": 2,
+        "browser_slots": browser_slots(),
+        "browser_headed_slots": headed_slots(),
+        "browser_engines": installed_engines(),
+        "quality_tools_version": 1,
+        "quality_tools_available": [tool.kind for tool in configured_quality_tools()],
         "explorer_mode": agent_cfg.explorer.resolve(profile="pro"),
     }
 

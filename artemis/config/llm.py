@@ -23,6 +23,7 @@ from artemis.config.constants import (
     AgentNode,
 )
 from artemis.config.paths import ROOT_DIR, get_config_path
+from artemis.config.run_model import current_run_model
 from artemis.utils.cython_compat import CyFunctionDetector
 from third_party.mobile_use.config import llm as base_llm_config
 from third_party.mobile_use.config.llm import (
@@ -93,6 +94,11 @@ class LLMConfig(LLMConfigBase):
 
     def validate_providers(self) -> None:
         """Validate credentials across all configured agent nodes."""
+        # AgentConfigBuilder validates profiles again after initialization.
+        # Managed workers resolve every role through the scoped endpoint;
+        # node-local .env credentials are neither required nor authoritative.
+        if current_run_model() is not None:
+            return
         super().validate_providers()
         self.summarizer.validate_provider("Summarizer")
         self.operator.validate_provider("Operator")
@@ -199,6 +205,24 @@ def _expand_default_into_nodes(config_dict: dict) -> dict:
 
 def parse_llm_config() -> LLMConfig:
     """Parse and instantiate LLMConfig from artemis.jsonc or llm-config.json."""
+    if selected := current_run_model():
+        model, _ = selected
+        primary = {"provider": model.api_schema, "model": model.model_id}
+        # The native roles require a fallback entry. Keep it on the selected model.
+        config = {
+            "default": {**primary, "fallback": primary},
+            "nodes": {
+                role: primary
+                for role in (
+                    "history_analyzer",
+                    "validator_pixel_safety_net",
+                    "planner_validation",
+                    "output_analyzer",
+                )
+            },
+        }
+        return LLMConfig.model_validate(_expand_default_into_nodes(config))
+
     config_path = None
     for candidate in ("artemis.jsonc", "artemis.json", LLM_CONFIG_FILENAME):
         try:
@@ -222,6 +246,14 @@ def parse_llm_config() -> LLMConfig:
 
 def initialize_llm_config() -> LLMConfig:
     """Parse and validate credentials for LLMConfig."""
+    if selected := current_run_model():
+        # These credentials are scoped to the worker rather than node settings.
+        model, _ = selected
+        logger.info(
+            f"Using per-run model {model.api_schema}/{model.model_id} "
+            f"(configuration {model.config_id} revision {model.revision})"
+        )
+        return parse_llm_config()
     return base_llm_config.initialize_llm_config(parse_llm_config)
 
 

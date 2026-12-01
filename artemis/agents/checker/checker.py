@@ -311,6 +311,20 @@ def build_checker_tools(
         *get_history_tools(ctx),
         get_read_note_tool_pure(ctx),
     ]
+    from artemis.tools.quality_tool import (
+        configured_quality_tools,
+        quality_directory,
+        read_quality_results,
+    )
+
+    if configured_quality_tools():
+
+        @tool
+        def read_quality_checks() -> str:
+            """Read recorded quality checks. Missing/advisory/inconclusive checks cannot establish an explicit quality expectation as passed. Match criterion, step and full required interval."""
+            return json.dumps(read_quality_results(quality_directory(ctx)), ensure_ascii=False)
+
+        tools.append(read_quality_checks)
     if probes_enabled(ctx):
         tools.append(get_probe_tool(ctx))
     return tools
@@ -694,6 +708,9 @@ async def run_checkpoint_check(
         check_items=items,
     )
     prompts = _load_prompts()
+    from artemis.tools.quality_tool import quality_guidance
+
+    prompts["system"] = prompts.get("system", "") + quality_guidance()
     tools = build_checker_tools(ctx, "checkpoint")
     probe_registered = any(t.name == "probe_device" for t in tools)
     system_content = "\n\n".join(
@@ -811,6 +828,9 @@ async def run_final_check(
         check_items=items,
     )
     prompts = _load_prompts()
+    from artemis.tools.quality_tool import quality_guidance
+
+    prompts["system"] = prompts.get("system", "") + quality_guidance()
     tools = build_checker_tools(ctx, "final")
     probe_registered = any(t.name == "probe_device" for t in tools)
     system_content = "\n\n".join(

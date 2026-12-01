@@ -79,6 +79,7 @@ OPTIONAL_ACTIONS: frozenset[str] = frozenset(
         "long_press",
         "input_text",
         "swipe",
+        "perform_gesture",
         "press_key",
         "manage_app",
         "wait_for_delay",
@@ -121,6 +122,9 @@ BACKEND_INDEPENDENT_TOOLS: frozenset[str] = frozenset(
         "ask_diagnoser",
         "ask_committee",
         "video_analyzer",
+        "check_visual_quality",
+        "check_audio_quality",
+        "read_quality_checks",
         "run_adb_command",
         "manage_task",
         "analyze_task_output",
@@ -291,7 +295,8 @@ def filter_declarations(
         for decl in declarations
         # Only device actions are gated. Backend-independent tools and anything the
         # manifest does not classify (e.g. an agent's own bespoke tool) pass through.
-        if _declaration_name(decl) not in DEVICE_ACTIONS or _declaration_name(decl) in available
+        if (_declaration_name(decl) not in DEVICE_ACTIONS or _declaration_name(decl) in available)
+        and _declaration_name(decl) not in getattr(actuator, "unsupported_tools", ())
     ]
 
     for ext in actuator.extensions():

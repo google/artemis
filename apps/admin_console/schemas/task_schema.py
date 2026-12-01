@@ -12,10 +12,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from typing import Literal
+
 from pydantic import BaseModel
+
+from artemis.config.run_model import RunModel
+
+
+from artemis.drivers.browser import BrowserConfig
 
 
 class RunRequest(BaseModel):
+    browser: BrowserConfig | None = None
     goal: str | None = None
     goals: list[str] | None = None
     profile: str | None = "flash"
@@ -29,9 +37,12 @@ class RunRequest(BaseModel):
     locked_app_package: str | None = None
     app_path: str | None = None
     device_serial: str | None = None
+    device_platform: Literal["android", "ios", "browser"] | None = None
     ingress: str | None = "frontend"
     session_id: str | None = None
     conversation_id: str | None = None
+    model_override: RunModel | None = None
+    quality_tools: list[Literal["visual", "audio"]] | None = None
 
 
 class ReplayRequest(BaseModel):

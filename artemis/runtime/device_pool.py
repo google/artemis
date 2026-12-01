@@ -17,12 +17,12 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 import os
 import shutil
 import subprocess
 import threading
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from artemis.runtime.device_lock import DeviceExecutionLock
@@ -301,6 +301,28 @@ class DevicePool:
     def _build_statuses(
         self, raw_devices: list[tuple[str, str, str | None, str | None]]
     ) -> list[DeviceStatus]:
+        raw_devices = list(raw_devices)
+        ios_udid = os.getenv("IOS_UDID")
+        if ios_udid and not any(row[0] == ios_udid for row in raw_devices):
+            from artemis.drivers.ios.appium_driver import probe_ios
+
+            try:
+                info = probe_ios(ios_udid)
+                raw_devices.append((ios_udid, "device", info.get("model", "iPhone"), "ios"))
+            except Exception:
+                raw_devices.append((ios_udid, "offline", "iPhone", "ios"))
+        from artemis.drivers.browser import browser_slots, installed_engines, slot_available
+
+        available = installed_engines()
+        raw_devices.extend(
+            (
+                slot,
+                "device" if available and slot_available(slot) else "offline",
+                "Browser slot",
+                "browser",
+            )
+            for slot in browser_slots()
+        )
         active_owners = DeviceExecutionLock.get_active_owners()
 
         devices: list[DeviceStatus] = []
@@ -349,19 +371,27 @@ class DevicePool:
         to an empty list -- use try_list_devices_async when the caller must tell
         the two apart.
         """
-        return self._build_statuses(await self._enumerate_async() or [])
+        return await asyncio.to_thread(self._build_statuses, await self._enumerate_async() or [])
 
     def try_list_devices(self) -> list[DeviceStatus] | None:
         """Like list_devices, but returns None when enumeration failed and no
         usable snapshot exists, so callers can distinguish "could not ask adb"
         from "adb answered: no devices attached"."""
         raw = self._enumerate_sync()
-        return None if raw is None else self._build_statuses(raw)
+        return (
+            None
+            if raw is None and not os.getenv("IOS_UDID") and not os.getenv("ARTEMIS_BROWSER_SLOTS")
+            else self._build_statuses(raw or [])
+        )
 
     async def try_list_devices_async(self) -> list[DeviceStatus] | None:
         """Async variant of try_list_devices."""
         raw = await self._enumerate_async()
-        return None if raw is None else self._build_statuses(raw)
+        return (
+            None
+            if raw is None and not os.getenv("IOS_UDID") and not os.getenv("ARTEMIS_BROWSER_SLOTS")
+            else await asyncio.to_thread(self._build_statuses, raw or [])
+        )
 
     @staticmethod
     def _explicit_serial_error(
@@ -448,6 +478,10 @@ class DevicePool:
     def _pick_device(
         self, all_devs: list[DeviceStatus], preferred_serial: str | None
     ) -> str | None:
+        # Browser resources require explicit browser admission; never auto-select
+        # one for a legacy Android request.
+        if not preferred_serial:
+            all_devs = [d for d in all_devs if d.product != "browser"]
         ready_devs = [d for d in all_devs if d.state == "device"]
 
         if preferred_serial:

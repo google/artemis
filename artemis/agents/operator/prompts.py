@@ -63,7 +63,13 @@ def load_operator_prompts() -> dict[str, str]:
 # tool set the rendered output is byte-identical to the pre-assembly literals. See
 # artemis/agents/prompt_assembly.py for the assembly rationale.
 
-_PRE_DECISION_HELPER_TOOLS = ("ask_explorer", "ask_diagnoser", "video_analyzer")
+_PRE_DECISION_HELPER_TOOLS = (
+    "ask_explorer",
+    "ask_diagnoser",
+    "video_analyzer",
+    "check_visual_quality",
+    "check_audio_quality",
+)
 _PRE_DECISION_ADB_TOOLS = ("run_adb_command", "manage_task")
 _PRE_DECISION_MEMORY_TOOLS = (
     "read_note",
@@ -83,6 +89,7 @@ _PHYSICAL_ACTIONS_ORDER = OPERATOR_SHELL_ORDER
 _TURN_ENDING_ORDER = (
     "click",
     "swipe",
+    "perform_gesture",
     "input_text",
     "long_press",
     "press_key",
@@ -228,6 +235,10 @@ def resolve_operator_prompt_tools(ctx: ArtemisContext) -> frozenset[str]:
         except Exception as e:
             logger.warning(f"Failed to assemble prompt against actuator: {e}")
 
+    from artemis.tools.quality_tool import QUALITY_TOOL_NAMES, configured_quality_tools
+
+    available.difference_update(QUALITY_TOOL_NAMES)
+    available.update(t.name for t in configured_quality_tools())
     return frozenset(available)
 
 
@@ -315,6 +326,9 @@ def render_transcript_static_system(
     )
 
     available = resolve_operator_prompt_tools(ctx)
+    from artemis.tools.quality_tool import quality_guidance
+
+    static_template += quality_guidance()
     static_template = apply_operator_prompt_contract(static_template, available_tools=available)
     return Template(static_template).render(
         initial_goal=state.initial_goal,
@@ -368,6 +382,9 @@ class TemplatePromptComponent(PromptComponent):
             **_grammar_render_context(ctx),
         )
 
+        from artemis.tools.quality_tool import quality_guidance
+
+        full_prompt = quality_guidance() + full_prompt
         parts = full_prompt.split("# CURRENT OBSERVATION")
         builder.add_system_text(parts[0] + f"# CURRENT OBSERVATION{_legacy_elapsed_suffix(ctx)}\n")
 

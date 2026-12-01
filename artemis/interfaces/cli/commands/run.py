@@ -16,9 +16,14 @@
 
 import asyncio
 import os
+import signal
 from typing import Annotated
 
+import typer
 from langchain_core.callbacks.base import Callbacks
+from rich.console import Console
+from rich.panel import Panel
+
 from artemis.config import checker_overrides_for_level, settings
 from artemis.utils.startup_progress import publish_startup_progress
 from third_party.mobile_use.main import (
@@ -33,10 +38,6 @@ from third_party.mobile_use.main import (
 )
 from third_party.mobile_use.utils.cli_helpers import display_local_device_status
 from third_party.mobile_use.utils.logger import get_logger
-import signal
-from rich.console import Console
-from rich.panel import Panel
-import typer
 
 logger = get_logger(__name__)
 
@@ -147,8 +148,16 @@ async def execute_task(
 
     if target_serial:
         from artemis.context import DevicePlatform
+        from artemis.drivers.ios.appium_driver import configured_ios
 
-        config.for_device(DevicePlatform.ANDROID, target_serial)
+        config.for_device(
+            DevicePlatform.BROWSER
+            if os.getenv("ARTEMIS_BROWSER_CONFIG")
+            else DevicePlatform.IOS
+            if configured_ios(target_serial)
+            else DevicePlatform.ANDROID,
+            target_serial,
+        )
 
     if graph_config_callbacks:
         config.with_graph_config_callbacks(graph_config_callbacks)
@@ -297,7 +306,13 @@ def run_command(
     ] = False,
 ) -> None:
     """Run an autonomous UI automation task on the connected Android device."""
-    ensure_video_recording_available(with_video_recording_tools)
+    from artemis.drivers.ios.appium_driver import configured_ios
+
+    ios_target = configured_ios(
+        device_serial or settings.ADB_DEVICE_SERIAL or os.getenv("ADB_DEVICE_SERIAL")
+    )
+    if not ios_target and not os.getenv("ARTEMIS_BROWSER_CONFIG"):
+        ensure_video_recording_available(with_video_recording_tools)
 
     console = Console()
 
@@ -311,11 +326,12 @@ def run_command(
     if not is_worker and not is_standalone:
         try:
             import uuid
+
             from artemis.runtime import (
                 ensure_daemon_running,
+                stop_task_on_daemon,
                 submit_task_to_daemon,
                 wait_for_daemon_task,
-                stop_task_on_daemon,
             )
 
             console.print("[dim]Connecting to Artemis Daemon scheduler...[/dim]")
@@ -390,7 +406,8 @@ def run_command(
                 f"[yellow]Daemon routing notice: {exc}. Falling back to local execution...[/yellow]"
             )
 
-    display_local_device_status(console, host=settings.ADB_HOST, port=settings.ADB_PORT)
+    if not ios_target and not os.getenv("ARTEMIS_BROWSER_CONFIG"):
+        display_local_device_status(console, host=settings.ADB_HOST, port=settings.ADB_PORT)
 
     cancelled = False
     original_sigterm = None

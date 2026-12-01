@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import asyncio
+import json
 from datetime import datetime
 import logging
 import os
@@ -41,6 +42,9 @@ from artemis.config import (
     TEST_OUTPUTS_DIR,
     WORKSPACE_ROOT,
 )
+from artemis.config.run_model import MODEL_ENV, MODEL_KEY_ENV, RunModel
+from pydantic import SecretStr
+
 from artemis.runtime import (
     AdbEndpoint,
     AdbTarget,
@@ -54,6 +58,16 @@ from artemis.runtime import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class _TaskWithModel(dict):
+    """Keep the credential on the in-memory item, outside its serializable fields."""
+
+    def __init__(self, task_item, model: RunModel, key: SecretStr | None):
+        super().__init__(task_item)
+        self.model = model
+        self.key = key
+        self["execution_model"] = model.model_dump(mode="json", include={"config_id", "revision"})
 
 
 class TaskQueueService:
@@ -510,6 +524,19 @@ class TaskQueueService:
 
         test_name = f"web_{int(time.time())}_{run_key[:8]}"
         env = os.environ.copy()
+        env.pop("ARTEMIS_QUALITY_TOOLS", None)
+        env.pop("ARTEMIS_BROWSER_CONFIG", None)
+        if task_item.get("browser") is not None:
+            env["ARTEMIS_BROWSER_CONFIG"] = json.dumps(task_item["browser"])
+        if task_item.get("quality_tools") is not None:
+            env["ARTEMIS_QUALITY_TOOLS"] = json.dumps(task_item["quality_tools"])
+        env.pop(MODEL_ENV, None)
+        env.pop(MODEL_KEY_ENV, None)
+        if isinstance(task_item, _TaskWithModel):
+            env[MODEL_ENV] = task_item.model.model_dump_json()
+            if task_item.key is not None:
+                env[MODEL_KEY_ENV] = task_item.key.get_secret_value()
+                task_item.key = None
         pythonpath_parts = [
             str(WORKSPACE_ROOT),
             str(WORKSPACE_ROOT / "apps" / "admin_console"),
@@ -1052,6 +1079,10 @@ class TaskQueueService:
         conversation_id: str | None = None,
         verification_level: str | None = None,
         explorer_mode: str | None = None,
+        model_override: RunModel | None = None,
+        model_key: SecretStr | None = None,
+        quality_tools: list[str] | None = None,
+        browser: dict | None = None,
     ) -> dict[str, Any]:
         """Enqueues one or more goals and wakes up the background worker.
 
@@ -1106,6 +1137,12 @@ class TaskQueueService:
                 verification_level=verification_level,
                 explorer_mode=explorer_mode,
             )
+            if browser is not None:
+                task_item["browser"] = browser
+            if quality_tools is not None:
+                task_item["quality_tools"] = list(dict.fromkeys(quality_tools))
+            if model_override is not None:
+                task_item = _TaskWithModel(task_item, model_override, model_key)
             state.queue_items.append(task_item)
             enqueued_tasks.append(task_item)
             cls._broadcast_startup_progress(

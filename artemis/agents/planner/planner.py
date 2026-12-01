@@ -233,6 +233,10 @@ class PlannerNode:
             final_check=final,
         )
 
+        from artemis.tools.quality_tool import quality_guidance
+
+        system_message += quality_guidance()
+
         # Get screenshot
         screenshot_b64 = None
         screenshot_path = state.latest_screenshot if hasattr(state, "latest_screenshot") else None

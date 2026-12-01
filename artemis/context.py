@@ -17,9 +17,7 @@
 from __future__ import annotations
 
 import asyncio
-
-from pathlib import Path
-from typing import Any, Literal, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
     from artemis.data_engine.engine import DataEngine
@@ -30,17 +28,14 @@ except ImportError:
     AdbClient = Any
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
-from artemis.utils.video import detect_video_tools_enabled
-
 
 from artemis.config import ExplorerConfig, LLMConfig, OutputterConfig
-
-
+from artemis.utils.video import detect_video_tools_enabled
 from third_party.mobile_use.context import (
-    AppLaunchResult,
-    DeviceContext,
+    AppLaunchResult as AppLaunchResult,
+    DevicePlatform as DevicePlatform,
     DeviceClientAccessors,
-    DevicePlatform,
+    DeviceContext,
     ExecutionSetupBase,
 )
 from third_party.mobile_use.utils.logger import get_logger
@@ -277,6 +272,9 @@ class ArtemisContext(DeviceClientAccessors, BaseModel):
                 self.mcp_client_ctx = None
                 self.mcp_session = None
 
+        driver = getattr(self, "_active_driver", None)
+        if driver is not None and str(self.device.mobile_platform) in {"ios", "browser"}:
+            await driver.disconnect()
         if self.data_engine:
             try:
                 await self.data_engine.shutdown()
@@ -284,6 +282,6 @@ class ArtemisContext(DeviceClientAccessors, BaseModel):
                 logger.debug(f"DataEngine shutdown failed; skipped: {exc}", exc_info=True)
 
 
-from artemis.data_engine.engine import DataEngine
+from artemis.data_engine.engine import DataEngine  # noqa: E402 - resolves recursive model after definition
 
 ArtemisContext.model_rebuild()

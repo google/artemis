@@ -82,6 +82,16 @@ async def exec_action(
         await asyncio.sleep(time_in_ms / 1000.0)
         return True, ""
 
+    actuator = getattr(ctx, "actuator", None)
+    if actuator is not None and any(ext.name == action_name for ext in actuator.extensions()):
+        try:
+            result = await session.call(action_name, action_item.get("tool_args", {}))
+            if result.normalized_coordinates:
+                action_item["normalized_coordinates"] = result.normalized_coordinates
+            return result.ok, result.message
+        except Exception as exc:
+            return False, f"Browser tool failed: {exc}"
+
     width = getattr(ctx.device, "device_width", 1080) if ctx.device else 1080
     height = getattr(ctx.device, "device_height", 2400) if ctx.device else 2400
 

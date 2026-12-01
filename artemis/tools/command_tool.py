@@ -37,19 +37,19 @@ running when the automation task ends.
 """
 
 import asyncio
-from asyncio.subprocess import Process as AsyncProcess
-from collections import deque
 import os
 import shlex
-from typing import Any, Literal
 import uuid
+from asyncio.subprocess import Process as AsyncProcess
+from collections import deque
+from typing import Any, Literal
 
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel, Field
 
-from artemis.core.tool_failure import ToolFailure
 from artemis.agents.log_analyzer.output_analyzer import TaskOutputAnalyzerNode
 from artemis.context import ArtemisContext
+from artemis.core.tool_failure import ToolFailure
 from artemis.data_engine.trace import trace_langchain_tool
 from artemis.drivers.base import BaseDeviceDriver
 from artemis.tools.base import ArtemisTool
@@ -645,6 +645,8 @@ class RunAdbCommandTool(ArtemisTool):
         Interactive: bool = False,
         **kwargs: Any,
     ) -> str:
+        if str(getattr(getattr(ctx, "device", None), "mobile_platform", "")) in {"ios", "browser"}:
+            return "Unsupported on this platform: Android shell commands are unavailable. Use platform actions."
         # Extract command line supporting alternative key formats
         cmd_line = (
             CommandLine

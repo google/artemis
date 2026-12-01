@@ -870,6 +870,23 @@ invoke_llm_with_timeout_message = LLMWaitNotice(
 ).__call__
 
 
+def _platform_endpoint() -> ModelEndpoint | None:
+    from artemis.config.run_model import current_run_model
+
+    selected = current_run_model()
+    if selected is None:
+        return None
+    model, key = selected
+    return ModelEndpoint(
+        provider=ModelProvider.from_string(model.api_schema),
+        model_name=model.model_id,
+        api_base=model.url,
+        api_key=key.get_secret_value(),
+        reasoning_effort=model.thinking_effort if model.thinking_effort != "default" else None,
+        context_window=model.context_window,
+    )
+
+
 # Backward compatible factory functions delegating to ModelFactory
 def get_google_llm(
     model_name: str = "gemini-3.8-flash",
@@ -880,6 +897,8 @@ def get_google_llm(
     include_thoughts: bool | None = None,
     enable_grounding: bool = False,
 ) -> BaseChatModel:
+    if endpoint := _platform_endpoint():
+        return ModelFactory.get_model(endpoint)
     ep = ModelEndpoint(
         provider=ModelProvider.GOOGLE,
         model_name=model_name,
@@ -900,6 +919,8 @@ def _resolve_endpoint(
     use_fallback: bool = False,
 ) -> ModelEndpoint:
     """Cleanly resolves a ModelEndpoint from context llm_config."""
+    if endpoint := _platform_endpoint():
+        return endpoint
     if getattr(ctx, "llm_config", None) is None:
         try:
             ctx.llm_config = get_default_llm_config()

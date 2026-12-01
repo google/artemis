@@ -1008,7 +1008,10 @@ async def get_graph(ctx: ArtemisContext) -> CompiledStateGraph:
                 " commands."
             )
 
+    from artemis.tools.quality_tool import configured_quality_tools
+
     operator_tools = operator_native_tools + operator_specialized_tools
+    operator_tools.extend(t.to_langchain_tool(ctx) for t in configured_quality_tools())
 
     if ctx.execution_setup and ctx.execution_setup.video_recording_tools_enabled:
         operator_tools.append(get_video_analyzer_tool(ctx, role="operator"))

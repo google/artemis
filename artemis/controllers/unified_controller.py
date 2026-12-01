@@ -56,6 +56,16 @@ class UnifiedMobileController(UnifiedMobileControllerBase):
         super().__init__(ctx, get_driver(ctx))
         self._segment_cache: dict[tuple[str, int, float, float], VideoRecordingResult] = {}
 
+    async def perform_gesture(self, phases: list[dict]) -> dict:
+        method = getattr(self._driver, "perform_gesture", None)
+        if method is None:
+            return {
+                "success": False,
+                "status": "unsupported",
+                "error": "Driver has no continuous multi-touch support",
+            }
+        return await method(phases)
+
     @staticmethod
     async def _spawn_scrcpy(command: list[str]) -> asyncio.subprocess.Process:
         kwargs: dict[str, Any] = {
@@ -83,6 +93,103 @@ class UnifiedMobileController(UnifiedMobileControllerBase):
         if self.ctx and self.ctx.device and self.ctx.device.device_id:
             return self.ctx.device.device_id
         return getattr(self._driver, "device_id", None) or "default"
+
+    async def extract_quality_segment(
+        self, start_time: float, end_time: float
+    ) -> VideoRecordingResult:
+        """Session-relative capture with no synthetic black frames or silent audio.
+
+        A rotation/restart boundary requires separate checks; unlike the visual
+        analyzer we never pad, resize, concatenate mismatched captures, or clamp.
+        """
+        from artemis.utils.video import plan_timeline_pieces, get_ffmpeg_path
+
+        session = get_active_session(self._get_device_id())
+        if not session or not session.local_video_path:
+            return VideoRecordingResult(success=False, message="No active recording")
+        offset = max(
+            0.0, session.start_time - (session.data_engine_start_time or session.start_time)
+        )
+        start, end = start_time - offset, end_time - offset
+        current_time = time.time()
+        if start < 0 or end <= start or end > current_time - session.start_time - 0.5:
+            return VideoRecordingResult(
+                success=False,
+                message="Requested interval is not fully captured; wait for capture to finish",
+            )
+        records = [dict(r) for r in session.android_segment_records]
+        active_start = session.android_segment_started_at or session.start_time
+        if session.local_video_path.exists():
+            records.append(
+                dict(
+                    path=session.local_video_path,
+                    start=max(0.0, active_start - session.start_time),
+                    end=current_time - session.start_time,
+                )
+            )
+        pieces = plan_timeline_pieces(records, start, end)
+        if len(pieces) != 1 or pieces[0][0] != "file":
+            return VideoRecordingResult(
+                success=False,
+                message="Recording has a gap or rotation boundary; check each continuous segment separately",
+            )
+        _, source, local_start, local_end = pieces[0]
+        directory = Path(
+            tempfile.mkdtemp(prefix="quality-capture-", dir=get_temp_dir("trimmed_videos"))
+        )
+        output = directory / "segment.mp4"
+        process = await asyncio.create_subprocess_exec(
+            get_ffmpeg_path(),
+            "-nostdin",
+            "-v",
+            "error",
+            "-ss",
+            str(local_start),
+            "-i",
+            str(source),
+            "-t",
+            str(local_end - local_start),
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a:0?",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "12",
+            "-c:a",
+            "alac",
+            "-movflags",
+            "+faststart",
+            str(output),
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        try:
+            _, stderr = await asyncio.wait_for(process.communicate(), timeout=60)
+            if process.returncode or not output.exists():
+                output.unlink(missing_ok=True)
+                directory.rmdir()
+                return VideoRecordingResult(
+                    success=False,
+                    message="Unable to extract original recording; no quality conclusion",
+                )
+            return VideoRecordingResult(
+                success=True,
+                video_path=output,
+                actual_start_relative_time=start_time,
+                duration_seconds=end_time - start_time,
+                message="Original-size capture; existing audio preserved without synthetic silence",
+            )
+        except BaseException:
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
+            output.unlink(missing_ok=True)
+            directory.rmdir()
+            raise
 
     async def extract_segment_metadata(
         self,

@@ -71,7 +71,17 @@ __all__ = ["McpActionExecutor"]
 
 #: Non-device tools executed agent-side (never behind the action server).
 AGENT_TOOL_NAMES: frozenset[str] = (
-    frozenset({"read_note", "list_notes", "ask_explorer", "video_analyzer"}) | HISTORY_TOOL_NAMES
+    frozenset(
+        {
+            "read_note",
+            "list_notes",
+            "ask_explorer",
+            "video_analyzer",
+            "check_visual_quality",
+            "check_audio_quality",
+        }
+    )
+    | HISTORY_TOOL_NAMES
 )
 
 #: Actions whose ``target`` is a single point: an element index or an [x, y] pair.
@@ -190,7 +200,14 @@ class McpActionExecutor:
                         (b.text for b in raw_result.content if getattr(b, "type", "") == "text"),
                         f"Extension tool '{raw_name}' completed.",
                     )
-                    res = ActionResult.success(raw_name, message)
+                    payload = raw_result.structuredContent or {}
+                    if "ok" in payload and "action" in payload:
+                        res = ActionResult.model_validate(payload)
+                        message = res.message
+                    elif raw_result.isError:
+                        res = ActionResult.failure(raw_name, message)
+                    else:
+                        res = ActionResult.success(raw_name, message)
                 else:
                     res = await session.call(wire_name, wire_args)
                     message = finalize(res) if finalize else res.message
@@ -256,6 +273,8 @@ class McpActionExecutor:
 
         Argument and package lookup errors do not require an observation.
         """
+        if raw_name == "browser_action":
+            return True
         if raw_name == "manage_app":
             return res.code not in (ActionCode.PACKAGE_NOT_FOUND, ActionCode.INVALID_ARGS)
         if raw_name == "wait_for_text":
@@ -349,6 +368,20 @@ class McpActionExecutor:
                 },
                 None,
                 recorded,
+            )
+
+        if raw_name == "perform_gesture":
+            from artemis.mcp.gestures import validate_phases
+
+            try:
+                phases = validate_phases(args.get("phases"))
+            except (ValueError, TypeError) as exc:
+                raise _ArgError(f"Invalid gesture: {exc}") from exc
+            return (
+                "perform_gesture",
+                {"phases": phases},
+                None,
+                self._require_description(args, raw_name),
             )
 
         if raw_name == "swipe":
@@ -647,6 +680,13 @@ class McpActionExecutor:
                     args.get("time_description") or args.get("TimeDescription") or "",
                     args.get("purpose") or args.get("Purpose") or "",
                 )
+            elif raw_name in {"check_visual_quality", "check_audio_quality"}:
+                from artemis.tools.quality_tool import QUALITY_TOOLS
+
+                tool = next(t for t in QUALITY_TOOLS if t.name == raw_name)
+                result = await tool.execute(ctx=self.ctx, state=state, **args)
+                text = json.dumps(result, ensure_ascii=False)
+                ok = result["status"] == "completed"
             elif raw_name in HISTORY_TOOL_NAMES:
                 text, blocks = await self._history_tool(raw_name, args)
             else:
