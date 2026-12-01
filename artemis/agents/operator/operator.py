@@ -917,6 +917,24 @@ class OperatorNode:
             operator_shell_tool(name) for name in OPERATOR_SHELL_ORDER if name in available_actions
         ] + self.tools
 
+        actuator = getattr(self.ctx, "actuator", None)
+        if actuator is not None:
+            from langchain_core.tools import StructuredTool
+
+            all_tools = [
+                t for t in all_tools if t.name not in getattr(actuator, "unsupported_tools", ())
+            ]
+            for ext in actuator.extensions():
+                if "operator" in ext.targets:
+                    all_tools.append(
+                        StructuredTool(
+                            name=ext.name,
+                            description=ext.description,
+                            args_schema=ext.input_schema,
+                            func=lambda **kwargs: "Action Recorded",
+                        )
+                    )
+
         # 5. Mount the task-output analyzer and collect background ADB task state.
         # The analyzer is always available: the "output truncated, use
         # analyze_task_output" hint arrives mid-turn, and tools are bound once per
@@ -1091,6 +1109,19 @@ class OperatorNode:
     ) -> tuple[list[dict], str | None]:
         tool_name = tc["name"].split(":")[-1] if ":" in tc["name"] else tc["name"]
         args = tc["args"]
+
+        actuator = getattr(self.ctx, "actuator", None)
+        if actuator is not None and any(
+            e.name == tool_name and "operator" in e.targets for e in actuator.extensions()
+        ):
+            return [
+                {
+                    "action": tool_name,
+                    "tool_args": args,
+                    "target_text": args.get("name", ""),
+                    "target_description": args.get("action", ""),
+                }
+            ], None
 
         # Get device resolution fallbacks
         width = 1080

@@ -525,6 +525,9 @@ class TaskQueueService:
         test_name = f"web_{int(time.time())}_{run_key[:8]}"
         env = os.environ.copy()
         env.pop("ARTEMIS_QUALITY_TOOLS", None)
+        env.pop("ARTEMIS_BROWSER_CONFIG", None)
+        if task_item.get("browser") is not None:
+            env["ARTEMIS_BROWSER_CONFIG"] = json.dumps(task_item["browser"])
         if task_item.get("quality_tools") is not None:
             env["ARTEMIS_QUALITY_TOOLS"] = json.dumps(task_item["quality_tools"])
         env.pop(MODEL_ENV, None)
@@ -1079,6 +1082,7 @@ class TaskQueueService:
         model_override: RunModel | None = None,
         model_key: SecretStr | None = None,
         quality_tools: list[str] | None = None,
+        browser: dict | None = None,
     ) -> dict[str, Any]:
         """Enqueues one or more goals and wakes up the background worker.
 
@@ -1133,6 +1137,8 @@ class TaskQueueService:
                 verification_level=verification_level,
                 explorer_mode=explorer_mode,
             )
+            if browser is not None:
+                task_item["browser"] = browser
             if quality_tools is not None:
                 task_item["quality_tools"] = list(dict.fromkeys(quality_tools))
             if model_override is not None:

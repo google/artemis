@@ -182,7 +182,8 @@ async def _process_action(
     attempts_log = []
 
     validation_passed = True
-    if not burst:
+    if not burst and action_name != "browser_action":
+        # Semantic browser locators enforce strict matching and actionability in Playwright.
         # 1. Pre-execution validation (Safety Net)
         original_coords = list(action_item.get("coordinates") or [])
         (
@@ -207,7 +208,9 @@ async def _process_action(
         else:
             # A timed-out gesture may already be dispatched; never replay it.
             # Keep the existing retry policy for every other action.
-            max_local_retries = 1 if action_name in ("launch_app", "perform_gesture") else 2
+            max_local_retries = (
+                1 if action_name in ("launch_app", "perform_gesture", "browser_action") else 2
+            )
         outcome.success, outcome.error_msg = await _attempt_local_execution(
             node,
             session,

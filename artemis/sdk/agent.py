@@ -16,7 +16,6 @@ import asyncio
 import inspect
 import os
 import re
-
 import uuid
 from pathlib import Path
 
@@ -46,9 +45,9 @@ from artemis.runtime.cancel_requests import watch_for_cancel_request
 from artemis.sdk.run_outcome import attach_test_summary, resolve_trace_suffix
 from artemis.sdk.types.agent import AgentConfig
 from artemis.utils.startup_progress import publish_startup_progress
+from third_party.mobile_use.sdk.agent import AgentBase, TOutput
 from third_party.mobile_use.sdk.types.exceptions import AgentError
 from third_party.mobile_use.sdk.types.task import Task
-from third_party.mobile_use.sdk.agent import AgentBase, TOutput
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -96,13 +95,22 @@ class Agent(AgentBase):
             session_id or os.getenv("ARTEMIS_SESSION_ID") or os.getenv("ARTEMIS_CLOUD_SESSION_ID")
         )
         self._session_id: str | None = str(raw_sid).strip() if raw_sid else None
-        target_dev = device_serial or device_id
+        target_dev = device_serial or device_id or (config.device_id if config else None)
+        from artemis.drivers.ios.appium_driver import configured_ios
+
+        platform = (
+            DevicePlatform.BROWSER
+            if os.getenv("ARTEMIS_BROWSER_CONFIG")
+            else DevicePlatform.IOS
+            if configured_ios(target_dev)
+            else (config.device_platform if config else DevicePlatform.ANDROID)
+        )
         if config is None:
             from artemis.sdk.builders import Builders
 
             builder = Builders.AgentConfig
             if target_dev:
-                builder.for_device(DevicePlatform.ANDROID, target_dev)
+                builder.for_device(platform, target_dev)
             if concurrency_mode:
                 builder.with_concurrency_mode(concurrency_mode)
             if max_concurrency is not None:
@@ -113,7 +121,7 @@ class Agent(AgentBase):
             updates = {}
             if target_dev:
                 updates["device_id"] = target_dev
-                updates["device_platform"] = DevicePlatform.ANDROID
+                updates["device_platform"] = platform
             if concurrency_mode:
                 updates["concurrency_mode"] = str(concurrency_mode).strip().lower()
             if max_concurrency is not None:
@@ -125,6 +133,116 @@ class Agent(AgentBase):
         self._tmp_traces_dir = Path(settings.TRACES_PATH)
         self._initialized = False
         self._task_lock = asyncio.Lock()
+
+    async def init(
+        self, api_key=None, device_id=None, device_serial=None, retry_count=5, retry_wait_seconds=5
+    ):
+        target = device_serial or device_id or self._config.device_id
+        from artemis.drivers.ios.appium_driver import client_for, configured_ios
+
+        if self._config.device_platform == DevicePlatform.BROWSER:
+            from artemis.drivers.browser import BrowserConfig
+            from artemis.platform import platform as host_platform
+            from third_party.mobile_use.context import DeviceContext
+
+            options = BrowserConfig.from_env()
+            self._config = self._config.model_copy(
+                update={
+                    "device_id": target,
+                    "disable_device_probes": True,
+                    "video_recording_tools_enabled": False,
+                }
+            )
+            self._adb_client = self._ui_adb_client = None
+            self._device_context = DeviceContext(
+                host_platform=host_platform.os_type.name,
+                mobile_platform=DevicePlatform.BROWSER,
+                device_id=target,
+                device_width=options.width,
+                device_height=options.height,
+            )
+            self._initialized = True
+            return True
+        if self._config.device_platform != DevicePlatform.IOS and not configured_ios(target):
+            return await super().init(
+                api_key, device_id, device_serial, retry_count, retry_wait_seconds
+            )
+        if not configured_ios(target):
+            raise AgentError("Configure IOS_UDID and the node-owned IOS_SESSION_FILE first")
+        from artemis.platform import platform as host_platform
+        from third_party.mobile_use.context import DeviceContext
+
+        self._config = self._config.model_copy(
+            update={
+                "device_id": target,
+                "device_platform": DevicePlatform.IOS,
+                "disable_device_probes": True,
+                "video_recording_tools_enabled": False,
+            }
+        )
+        self._adb_client = self._ui_adb_client = None
+        client = client_for(target)
+        try:
+            await asyncio.to_thread(client.attach)
+            frame = await asyncio.to_thread(client.screenshot)
+        finally:
+            client.close()
+        self._device_context = DeviceContext(
+            host_platform=host_platform.os_type.name,
+            mobile_platform=DevicePlatform.IOS,
+            device_id=target,
+            device_width=frame["width"],
+            device_height=frame["height"],
+        )
+        self._initialized = True
+        asyncio.create_task(self._prewarm_llm_connections(api_key))
+        return True
+
+    async def _prepare_app_lock(self, task, context):
+        if self._config.device_platform == DevicePlatform.BROWSER:
+            from artemis.drivers.factory import get_driver
+
+            await get_driver(context).connect()
+            return
+        if self._config.device_platform != DevicePlatform.IOS:
+            return await super()._prepare_app_lock(task, context)
+        bundle = task.request.locked_app_package
+        if not bundle:
+            return
+        from artemis.context import AppLaunchResult
+        from artemis.drivers.factory import get_driver
+
+        driver = get_driver(context)
+        current = await driver.get_current_package()
+        if current != bundle:
+            await driver.launch_app(bundle)  # Single mutation; only observation is polled.
+            for _ in range(10):
+                current = await driver.get_current_package()
+                if current == bundle:
+                    break
+                await asyncio.sleep(0.5)
+        if current != bundle:
+            raise AgentError("iOS target app did not become foreground; inspect the device")
+        context.execution_setup.app_lock_status = AppLaunchResult(
+            locked_app_package=bundle,
+            locked_app_initial_launch_success=True,
+            locked_app_initial_launch_error=None,
+        )
+
+    async def _prepare_app_installation(self, task):
+        if self._config.device_platform == DevicePlatform.BROWSER:
+            if task.request.app_path or task.request.locked_app_package:
+                raise AgentError(
+                    "Browser execution does not accept mobile app installation or locking"
+                )
+            return None
+        if self._config.device_platform == DevicePlatform.IOS:
+            if task.request.app_path:
+                raise AgentError(
+                    "Install the signed iOS app before running the case; APK installation is unavailable"
+                )
+            return None
+        return await super()._prepare_app_installation(task)
 
     async def _prewarm_llm_connections(self, api_key: str | None = None):
         """Pre-warms the HTTP2/gRPC connection pools for both Native GenAI and LangChain clients in the background."""
@@ -209,6 +327,13 @@ class Agent(AgentBase):
         logger.info("✅ Artemis agent stopped.")
 
     async def _ensure_device_unlocked(self) -> None:
+        if getattr(self._device_context, "mobile_platform", None) == DevicePlatform.BROWSER:
+            return
+        if getattr(self._device_context, "mobile_platform", None) == DevicePlatform.IOS:
+            from artemis.drivers.ios.appium_driver import probe_ios
+
+            await asyncio.to_thread(probe_ios, self._device_context.device_id)
+            return
         """Reject secure keyguard instead of allowing an agent to guess credentials."""
         if self._adb_client is None:
             raise AgentError("ADB client is not initialized.")
@@ -283,6 +408,15 @@ class Agent(AgentBase):
     def _prepare_tracing(self, task: Task, context: ArtemisContext):
         """Prepare tracing and data engine setup."""
         task_name = self._prepare_trace_paths(task)
+        if self._config.device_platform == DevicePlatform.IOS:
+            from artemis.mcp.actuators.ios import IOSActuator
+
+            context.actuator = IOSActuator(context)
+
+        if self._config.device_platform == DevicePlatform.BROWSER:
+            from artemis.mcp.actuators.browser import BrowserActuator
+
+            context.actuator = BrowserActuator(context)
 
         context.execution_setup = ExecutionSetup(
             traces_path=self._tmp_traces_dir,

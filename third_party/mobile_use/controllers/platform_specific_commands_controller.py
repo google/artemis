@@ -148,4 +148,8 @@ def get_current_foreground_package(ctx: ArtemisContext) -> str | None:
 
 
 async def get_current_foreground_package_async(ctx: ArtemisContext) -> str | None:
+    if ctx.device.mobile_platform in {DevicePlatform.IOS, DevicePlatform.BROWSER}:
+        from artemis.drivers.factory import get_driver
+
+        return await get_driver(ctx).get_current_package()
     return get_current_foreground_package(ctx)

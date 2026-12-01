@@ -200,7 +200,14 @@ class McpActionExecutor:
                         (b.text for b in raw_result.content if getattr(b, "type", "") == "text"),
                         f"Extension tool '{raw_name}' completed.",
                     )
-                    res = ActionResult.success(raw_name, message)
+                    payload = raw_result.structuredContent or {}
+                    if "ok" in payload and "action" in payload:
+                        res = ActionResult.model_validate(payload)
+                        message = res.message
+                    elif raw_result.isError:
+                        res = ActionResult.failure(raw_name, message)
+                    else:
+                        res = ActionResult.success(raw_name, message)
                 else:
                     res = await session.call(wire_name, wire_args)
                     message = finalize(res) if finalize else res.message
@@ -266,6 +273,8 @@ class McpActionExecutor:
 
         Argument and package lookup errors do not require an observation.
         """
+        if raw_name == "browser_action":
+            return True
         if raw_name == "manage_app":
             return res.code not in (ActionCode.PACKAGE_NOT_FOUND, ActionCode.INVALID_ARGS)
         if raw_name == "wait_for_text":

@@ -50,6 +50,8 @@ class DevicePlatform(StrEnum):
     """Mobile device platform enumeration."""
 
     ANDROID = "android"
+    IOS = "ios"
+    BROWSER = "browser"
 
 
 class DeviceContext(BaseModel):
