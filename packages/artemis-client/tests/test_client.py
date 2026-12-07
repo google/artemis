@@ -19,6 +19,7 @@ from artemis_client import (
     ProtocolError,
     TaskRejectedError,
     TaskTimeoutError,
+    TaskResult,
 )
 
 
@@ -283,6 +284,36 @@ class ArtemisClientTests(unittest.IsolatedAsyncioTestCase):
             self.transport.calls[0],
             ("POST", "/api/stop", {"session_id": "task-stop"}),
         )
+
+
+    def test_task_result_preserves_numeric_zero_turns(self) -> None:
+        result_zero = TaskResult.from_payload({"task_id": "t1", "turns": 0})
+        self.assertEqual(result_zero.turns, 0)
+
+        result_precedence = TaskResult.from_payload(
+            {"task_id": "t2", "turns": 0, "current_turn": 7}
+        )
+        self.assertEqual(result_precedence.turns, 0)
+
+        result_alias_only = TaskResult.from_payload(
+            {"task_id": "t3", "current_turn": 5}
+        )
+        self.assertEqual(result_alias_only.turns, 5)
+
+        result_string_zero = TaskResult.from_payload(
+            {"task_id": "t4", "turns": "0"}
+        )
+        self.assertEqual(result_string_zero.turns, 0)
+
+        result_none = TaskResult.from_payload(
+            {"task_id": "t5", "turns": None}
+        )
+        self.assertIsNone(result_none.turns)
+
+        result_bool = TaskResult.from_payload(
+            {"task_id": "t6", "turns": False}
+        )
+        self.assertIsNone(result_bool.turns)
 
 
 if __name__ == "__main__":
