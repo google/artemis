@@ -526,6 +526,33 @@ class SessionRepository:
         except Exception:
             return False
 
+    def record_session(
+        self,
+        session_id: str,
+        initial_goal: str = "",
+        status: str = "cancelled",
+        start_time: float | None = None,
+        end_time: float | None = None,
+    ) -> bool:
+        """Insert or update a session record, ensuring terminal lifecycle state exists."""
+        try:
+            with db_session(self.db_path) as conn:
+                cursor = conn.cursor()
+                now = time.time()
+                s_time = start_time or now
+                e_time = end_time or now
+                cursor.execute(
+                    """
+                    INSERT OR REPLACE INTO sessions (session_id, initial_goal, start_time, end_time, status)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (str(session_id), initial_goal, s_time, e_time, status),
+                )
+                conn.commit()
+                return cursor.rowcount > 0
+        except Exception:
+            return False
+
     def mark_all_running_cancelled(self) -> int:
         try:
             with db_session(self.db_path) as conn:
