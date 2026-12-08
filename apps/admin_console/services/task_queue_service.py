@@ -1492,7 +1492,36 @@ class TaskQueueService:
                 state.active_connections.pop(sid, None)
 
         if stopped_session_id:
-            session_repo.update_session_status(str(stopped_session_id), "cancelled", time.time())
+            persisted = session_repo.update_session_status(
+                str(stopped_session_id), "cancelled", time.time()
+            )
+            if not persisted:
+                # If the session row was not yet created (e.g. task was cancelled while still pending in queue),
+                # persist a terminal session row so polling clients can observe the terminal cancellation.
+                stopped_item = next(
+                    (
+                        item
+                        for item in state.queue_items
+                        if isinstance(item, dict)
+                        and str(item.get("session_id")) == str(stopped_session_id)
+                    ),
+                    None,
+                )
+                if stopped_item:
+                    now = time.time()
+                    goal = stopped_item.get("goal") or ""
+                    start_time = (
+                        stopped_item.get("start_time")
+                        or stopped_item.get("created_at")
+                        or now
+                    )
+                    session_repo.record_session(
+                        session_id=str(stopped_session_id),
+                        initial_goal=goal,
+                        status="cancelled",
+                        start_time=start_time,
+                        end_time=now,
+                    )
             try:
                 is_mcp = bool(owner and owner.ingress == "mcp")
                 if is_mcp or trace_store.read_status(str(stopped_session_id)):

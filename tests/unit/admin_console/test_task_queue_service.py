@@ -955,6 +955,52 @@ def test_stop_tasks_queued_item_by_session_id():
         assert update_status.call_args[0][1] == "cancelled"
 
 
+def test_stop_tasks_queued_item_persists_terminal_session_when_missing_row():
+    """Stopping an admitted pending task whose session row does not yet exist records a terminal cancelled session."""
+    state.queue_items = [
+        {
+            "session_id": "queue-pending-1",
+            "goal": "Pending task goal",
+            "status": "pending",
+            "queue_ticket": "ticket-pending-1",
+            "start_time": 1000.0,
+        }
+    ]
+
+    with (
+        patch(
+            "apps.admin_console.services.task_queue_service.DeviceExecutionLock.get_active_owners",
+            return_value={},
+        ),
+        patch(
+            "apps.admin_console.services.task_queue_service.DeviceExecutionLock.get_active_owner",
+            return_value=None,
+        ),
+        patch(
+            "apps.admin_console.services.task_queue_service.DeviceExecutionLock.cancel_reservation",
+            return_value=True,
+        ) as cancel_res,
+        patch(
+            "apps.admin_console.services.task_queue_service.session_repo.update_session_status",
+            return_value=False,
+        ) as update_status,
+        patch(
+            "apps.admin_console.services.task_queue_service.session_repo.record_session",
+            return_value=True,
+        ) as record_session,
+    ):
+        assert task_queue_service.stop_tasks(clear_all=False, session_id="queue-pending-1") is True
+        cancel_res.assert_called_once_with("ticket-pending-1")
+        assert len(state.queue_items) == 0
+        update_status.assert_called_once()
+        record_session.assert_called_once()
+        kwargs = record_session.call_args.kwargs
+        assert kwargs["session_id"] == "queue-pending-1"
+        assert kwargs["initial_goal"] == "Pending task goal"
+        assert kwargs["status"] == "cancelled"
+        assert kwargs["start_time"] == 1000.0
+
+
 @pytest.mark.asyncio
 async def test_enqueue_tasks_deduplicates_by_session_id():
     state.queue_items = []
