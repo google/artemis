@@ -194,7 +194,7 @@ class UnifiedMobileController(UnifiedMobileControllerBase):
             for attempt in range(3):
                 timeline_segments = [dict(record) for record in session.android_segment_records]
                 active_start = session.android_segment_started_at or session.start_time
-                if mkv_path.exists():
+                if mkv_path.exists() and mkv_path.stat().st_size > 0:
                     timeline_segments.append(
                         {
                             "path": mkv_path,

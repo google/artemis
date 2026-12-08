@@ -418,6 +418,104 @@ async def test_unified_controller_extract_segment_metadata(mock_ctx, tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_unified_controller_extract_segment_skips_zero_byte_live_mkv(mock_ctx, tmp_path):
+    controller = UnifiedMobileController(mock_ctx)
+    remove_active_session("emulator-5554")
+
+    # 0-byte active MKV on disk (e.g. static screen buffering)
+    mkv_path = tmp_path / "recording.mkv"
+    mkv_path.touch()
+    assert mkv_path.stat().st_size == 0
+
+    mock_proc = MagicMock()
+    mock_proc.returncode = None
+
+    prior_segment = tmp_path / "recording_0.mkv"
+    prior_segment.write_bytes(b"prior segment content")
+
+    session = RecordingSession(
+        video_id=uuid4(),
+        device_id="emulator-5554",
+        start_time=time.time() - 20.0,
+        data_engine_start_time=time.time() - 20.0,
+        local_video_path=mkv_path,
+        android_segment_records=[
+            {
+                "path": prior_segment,
+                "output_path": tmp_path / "recording_0.mp4",
+                "start": 0.0,
+                "end": 10.0,
+            }
+        ],
+        process=mock_proc,
+    )
+    set_active_session("emulator-5554", session)
+
+    rendered_segments = []
+
+    async def mock_render(timeline_segments, start, end, output_path):
+        rendered_segments.extend(timeline_segments)
+        output_path.write_bytes(b"segment mp4")
+        return True
+
+    with patch(
+        "artemis.controllers.unified_controller.render_timeline_clip",
+        AsyncMock(side_effect=mock_render),
+    ):
+        res = await controller.extract_segment_metadata(start_time=2.0, end_time=8.0)
+
+        assert res.success is True
+        # 0-byte active MKV must be skipped from timeline segments
+        rendered_paths = [seg["path"] for seg in rendered_segments]
+        assert mkv_path not in rendered_paths
+        assert prior_segment in rendered_paths
+
+    remove_active_session("emulator-5554")
+
+
+@pytest.mark.asyncio
+async def test_unified_controller_extract_segment_appends_non_empty_live_mkv(mock_ctx, tmp_path):
+    controller = UnifiedMobileController(mock_ctx)
+    remove_active_session("emulator-5554")
+
+    mkv_path = tmp_path / "recording.mkv"
+    mkv_path.write_bytes(b"non-empty active mkv content")
+    assert mkv_path.stat().st_size > 0
+
+    mock_proc = MagicMock()
+    mock_proc.returncode = None
+
+    session = RecordingSession(
+        video_id=uuid4(),
+        device_id="emulator-5554",
+        start_time=time.time() - 20.0,
+        data_engine_start_time=time.time() - 20.0,
+        local_video_path=mkv_path,
+        process=mock_proc,
+    )
+    set_active_session("emulator-5554", session)
+
+    rendered_segments = []
+
+    async def mock_render(timeline_segments, start, end, output_path):
+        rendered_segments.extend(timeline_segments)
+        output_path.write_bytes(b"segment mp4")
+        return True
+
+    with patch(
+        "artemis.controllers.unified_controller.render_timeline_clip",
+        AsyncMock(side_effect=mock_render),
+    ):
+        res = await controller.extract_segment_metadata(start_time=2.0, end_time=8.0)
+
+        assert res.success is True
+        rendered_paths = [seg["path"] for seg in rendered_segments]
+        assert mkv_path in rendered_paths
+
+    remove_active_session("emulator-5554")
+
+
+@pytest.mark.asyncio
 async def test_segment_cache_is_scoped_to_recording_generation(mock_ctx, tmp_path):
     controller = UnifiedMobileController(mock_ctx)
     remove_active_session("emulator-5554")
