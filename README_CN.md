@@ -132,6 +132,8 @@ uv run artemis mcp --install all
 
 ### 2. 手动配置（可选）
 
+如需使用 Bearer 认证的网关或为各节点配置不同的模型端点，请参阅 [LLM 网关配置示例](./docs/llm-gateways.md)。
+
 如果你习惯手动复制配置，可运行 `uv run artemis mcp --generate-config <client>`（例如 `codex` 或 `antigravity`）获取对应的 TOML 或 JSON 配置。请将 `command` 填写为项目下 `.venv` 虚拟环境中的 Python 绝对路径，并将 `/path/to/artemis` 替换为项目实际路径：
 
 * **Codex** (`~/.codex/config.toml`)：

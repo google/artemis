@@ -284,6 +284,15 @@ class ValidateCredentialsRequest(BaseModel):
     base_url: str | None = Field(default=None, description="Optional custom base URL")
 
 
+def _default_validation_base_url(provider: str) -> str | None:
+    """Verify Anthropic keys against the configured gateway, not only the official API."""
+    from artemis.config import settings
+
+    if provider in ("anthropic", "claude"):
+        return settings.get_anthropic_base_url()
+    return None
+
+
 @router.get("/credentials")
 async def get_credentials():
     """Report which providers have an API key configured.
@@ -296,6 +305,8 @@ async def get_credentials():
 
     providers = ("google", "openai", "anthropic", "openrouter", "ocr")
     status = {name: bool(settings.get_api_key(name)) for name in providers}
+    # A Bearer-only gateway setup has no API key but is still usable.
+    status["anthropic"] = status["anthropic"] or bool(settings.get_anthropic_auth_token())
     status["gemini"] = status["google"]
     return {
         "providers": [
@@ -318,7 +329,7 @@ async def test_credentials(request: ValidateCredentialsRequest):
     is_valid, message = await validate_api_key(
         provider=provider,
         api_key=key,
-        base_url=request.base_url,
+        base_url=request.base_url or _default_validation_base_url(provider),
     )
     if not is_valid:
         raise HTTPException(status_code=400, detail=message)
@@ -340,7 +351,9 @@ async def update_credentials(request: UpdateCredentialsRequest):
 
     # If a non-empty key is provided, verify it before saving
     if key:
-        is_valid, validation_msg = await validate_api_key(provider=provider, api_key=key)
+        is_valid, validation_msg = await validate_api_key(
+            provider=provider, api_key=key, base_url=_default_validation_base_url(provider)
+        )
         if not is_valid:
             raise HTTPException(
                 status_code=400,
@@ -421,6 +434,9 @@ async def get_model_config_and_env():
     openai_real = get_real_env_value("OPENAI_API_KEY", "openai")
     anthropic_real = get_real_env_value("ANTHROPIC_API_KEY", "anthropic")
     openrouter_real = get_real_env_value("OPEN_ROUTER_API_KEY", "openrouter")
+    anthropic_token = settings.get_anthropic_auth_token()
+    anthropic_token_real = anthropic_token.get_secret_value() if anthropic_token else None
+    anthropic_base_url = settings.get_anthropic_base_url()
     xai_real = get_real_env_value("XAI_API_KEY", "xai")
     base_url_val = settings.OPENAI_BASE_URL or os.environ.get("OPENAI_BASE_URL")
     if base_url_val and is_placeholder_key(base_url_val):
@@ -450,6 +466,20 @@ async def get_model_config_and_env():
             "is_set": bool(anthropic_real),
             "preview": mask_key(anthropic_real),
             "description": "Anthropic Claude API key (Claude 3.5 Sonnet, Claude 3.7)",
+        },
+        {
+            "name": "ANTHROPIC_AUTH_TOKEN",
+            "provider": "anthropic",
+            "is_set": bool(anthropic_token_real),
+            "preview": mask_key(anthropic_token_real),
+            "description": "Bearer token for Anthropic-compatible gateways (overrides the API key)",
+        },
+        {
+            "name": "ANTHROPIC_BASE_URL",
+            "provider": "anthropic",
+            "is_set": bool(anthropic_base_url),
+            "preview": anthropic_base_url,
+            "description": "Anthropic-compatible gateway URL, without /v1 (optional)",
         },
         {
             "name": "OPEN_ROUTER_API_KEY",

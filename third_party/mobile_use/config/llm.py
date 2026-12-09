@@ -57,6 +57,14 @@ class LLM(BaseModel):
     model_config = {"ignored_types": (CyFunctionDetector,)}
     provider: LLMProvider
     model: str
+    # Per-endpoint base URL (jsonc key: "api_base"), so nodes can target
+    # different gateways in one run. ModelFactory resolves it as:
+    #   endpoint.api_base  >  settings/env base URL  >  provider default.
+    # The value is provider-shaped (OpenAI URLs carry /v1, Anthropic URLs do
+    # not), so it must not survive a provider switch: see
+    # _drop_foreign_api_base in artemis/config/llm.py. Credentials stay out of
+    # this schema and belong in .env.
+    api_base: str | None = None
     temperature: float | None = None
     thinking_budget: int | None = None
     thinking_level: Literal["minimal", "low", "medium", "high"] | None = None
@@ -75,8 +83,22 @@ class LLM(BaseModel):
         elif self.provider == "vertexai":
             validate_vertex_ai_credentials()
         elif self.provider == "anthropic":
-            if not (settings.ANTHROPIC_API_KEY or os.environ.get("ANTHROPIC_API_KEY")):
-                raise Exception(f"{name} requires ANTHROPIC_API_KEY in .env")
+            # "anthropic" selects the wire protocol, not necessarily
+            # api.anthropic.com: Bearer-only gateways authenticate with
+            # ANTHROPIC_AUTH_TOKEN and never hold a real x-api-key, so
+            # requiring ANTHROPIC_API_KEY alone would reject valid gateway
+            # setups at startup and force users to mirror the token into
+            # ANTHROPIC_API_KEY as a workaround. Either credential satisfies
+            # this check; ModelFactory decides which one is actually sent.
+            if not (
+                settings.ANTHROPIC_API_KEY
+                or settings.get_anthropic_auth_token()
+                or os.environ.get("ANTHROPIC_API_KEY")
+            ):
+                raise Exception(
+                    f"{name} requires ANTHROPIC_API_KEY (or ANTHROPIC_AUTH_TOKEN"
+                    " for Bearer-only gateways) in .env"
+                )
         elif self.provider == "openrouter":
             if not settings.OPEN_ROUTER_API_KEY:
                 raise Exception(f"{name} requires OPEN_ROUTER_API_KEY in .env")
