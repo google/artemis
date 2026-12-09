@@ -35,6 +35,7 @@ from artemis.context import ArtemisContext
 from artemis.controllers.unified_controller import UnifiedMobileController
 from artemis.mcp.action_manifest import DEVICE_ACTIONS, ExtensionTool
 from artemis.mcp.action_types import ActionCode, ActionResult
+from artemis.utils.app_launch_utils import locked_app_package, require_locked_app_foreground
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -137,6 +138,8 @@ class AdbActuator:
     ) -> ActionResult:
         outcomes = []
         for i, (nx, ny) in enumerate(points):
+            if i:
+                await require_locked_app_foreground(self.ctx)
             x, y = self._to_px(nx, ny)
             result = await self.controller.tap_at(x, y)
             err = getattr(result, "error", None) if result else None
@@ -159,10 +162,15 @@ class AdbActuator:
 
     async def click(self, nx: int, ny: int, times: int = 1, delay_ms: int = 100) -> ActionResult:
         x, y = self._to_px(nx, ny)
-        result = await self.controller.tap_at(x, y, times=times, delay_ms=delay_ms)
-        err = getattr(result, "error", None) if result else None
-        if err is not None:
-            return ActionResult.failure("click", f"Error executing click: {err}", detail=str(err))
+        if times > 1 and locked_app_package(self.ctx):
+            result = await self.click_sequence([(nx, ny)] * times, delay_ms=delay_ms)
+            if not result.ok:
+                return ActionResult.failure("click", result.message, detail=result.detail)
+        else:
+            result = await self.controller.tap_at(x, y, times=times, delay_ms=delay_ms)
+            err = getattr(result, "error", None) if result else None
+            if err is not None:
+                return ActionResult.failure("click", f"Error executing click: {err}", detail=str(err))
         return ActionResult.success(
             "click",
             f"Tapped at [{nx}, {ny}] (normalized).",
@@ -205,6 +213,7 @@ class AdbActuator:
                     detail=str(err),
                     normalized_coordinates=coords,
                 )
+        await require_locked_app_foreground(self.ctx)
         if clear_exist:
             if hasattr(self.controller, "erase_text") and not await self.controller.erase_text():
                 return ActionResult.failure(
@@ -215,6 +224,7 @@ class AdbActuator:
         elif hasattr(self.controller, "press_key"):
             # KEYCODE_MOVE_END: move cursor to the end for reliable append.
             await self.controller.press_key("123")
+        await require_locked_app_foreground(self.ctx)
         if hasattr(self.controller, "type_text") and not await self.controller.type_text(
             text, clear_existing=False
         ):
@@ -297,6 +307,11 @@ class AdbActuator:
                 code=ActionCode.PACKAGE_NOT_FOUND,
             )
         target_pkg = pkg
+        locked_package = locked_app_package(self.ctx)
+        if locked_package and target_pkg != locked_package:
+            return ActionResult.failure(
+                "manage_app", f"App lock restricts app management to {locked_package!r}."
+            )
 
         if action.lower() == "launch":
             res_launch = launch_app_with_retries(self.ctx, target_pkg)

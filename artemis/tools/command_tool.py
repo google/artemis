@@ -54,6 +54,7 @@ from artemis.data_engine.trace import trace_langchain_tool
 from artemis.drivers.base import BaseDeviceDriver
 from artemis.tools.base import ArtemisTool
 from artemis.tools.tool_wrapper import ToolWrapper
+from artemis.utils.app_launch_utils import locked_app_package
 from third_party.mobile_use.controllers.platform_specific_commands_controller import (
     get_adb_device,
 )
@@ -645,6 +646,9 @@ class RunAdbCommandTool(ArtemisTool):
         Interactive: bool = False,
         **kwargs: Any,
     ) -> str:
+        if locked_app_package(ctx):
+            return ToolFailure("ADB shell commands are unavailable during a locked-app task.")
+
         # Extract command line supporting alternative key formats
         cmd_line = (
             CommandLine
@@ -1058,6 +1062,9 @@ class RunShortAdbCommandTool(ArtemisTool):
         CommandLine: str | None = None,
         **kwargs: Any,
     ) -> str:
+        if locked_app_package(ctx):
+            return ToolFailure("ADB shell commands are unavailable during a locked-app task.")
+
         cmd_line = (
             CommandLine
             if CommandLine is not None
