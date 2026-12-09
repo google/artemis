@@ -89,6 +89,7 @@ from artemis.services.llm import (
 )
 from artemis.tools.history import history_tool_declarations
 from artemis.tools.tool_wrapper import tool_result_messages
+from artemis.utils.app_launch_utils import require_locked_app_foreground
 from artemis.utils.coordinates import (
     COORDINATE_SPACE_KEY,
     COORDINATE_SPACE_NORMALIZED,
@@ -938,6 +939,7 @@ class FlashRunner:
             tc_id = tc.get("id") or str(uuid.uuid4())
             logger.info(f"Executing Flash tool: {name}({args})")
 
+            await require_locked_app_foreground(self.ctx)
             if name == "report_task_status":
                 final_report = await self._finalize_task_report(
                     name,
@@ -970,7 +972,9 @@ class FlashRunner:
                 native_text=native_text,
                 index_elements=index_elements,
             )
-            if name not in action_names:
+            if name in action_names:
+                await require_locked_app_foreground(self.ctx)
+            else:
                 index_elements = self._extend_index_snapshot(state, index_elements, before_len)
         return None, pre_screenshot_bytes, xml_list, action_sequence
 

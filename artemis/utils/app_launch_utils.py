@@ -19,10 +19,13 @@ from dataclasses import dataclass, field
 import re
 
 from artemis.context import ArtemisContext
+from third_party.mobile_use.context import ExecutionSetupBase
 from third_party.mobile_use.controllers.platform_specific_commands_controller import (
     get_adb_device,
+    get_current_foreground_package,
     get_current_foreground_package_async,
 )
+from third_party.mobile_use.sdk.types.exceptions import AppLockError
 from third_party.mobile_use.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -205,3 +208,25 @@ async def observe_foreground(
 async def current_foreground(ctx: ArtemisContext) -> tuple[str | None, ForegroundTask | None]:
     """Return the focused window's package and the foreground task, for diagnostics."""
     return await get_current_foreground_package_async(ctx), await get_foreground_task_async(ctx)
+
+
+def locked_app_package(ctx: ArtemisContext | None) -> str | None:
+    """Return the package configured for this run, if any."""
+    setup = getattr(ctx, "execution_setup", None)
+    return setup.get_locked_app_package() if isinstance(setup, ExecutionSetupBase) else None
+
+
+async def require_locked_app_foreground(ctx: ArtemisContext) -> None:
+    """Stop a locked run if the focused window cannot be confirmed as its app."""
+    package = locked_app_package(ctx)
+    if package is None:
+        return
+
+    # Launch readiness also accepts a task owned by the app. Sending input
+    # requires the app itself to own the focused window.
+    foreground = await asyncio.to_thread(get_current_foreground_package, ctx)
+    if foreground != package:
+        observed = repr(foreground) if foreground else "unknown"
+        raise AppLockError(
+            f"Cannot continue locked-app task for {package!r} (focused package: {observed})."
+        )

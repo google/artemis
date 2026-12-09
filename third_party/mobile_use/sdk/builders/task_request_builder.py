@@ -84,8 +84,8 @@ class TaskRequestCommonBuilder(BaseModel):
     def with_locked_app_package(self, package_name: str) -> Self:
         """Set the app package to lock execution to.
 
-        This ensures the specified app is launched and in the foreground before
-        the agentic loop starts.
+        The task stops if the package cannot be launched or loses foreground
+        during execution. ADB shell commands are unavailable in locked tasks.
 
         Args:
             package_name: Package name (Android, e.g., 'com.whatsapp')

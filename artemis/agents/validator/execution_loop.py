@@ -51,6 +51,7 @@ from artemis.agents.validator.incidents import (
 )
 from artemis.data_engine.trace import CURRENT_TRACE_ID
 from artemis.graph.state import State
+from artemis.utils.app_launch_utils import require_locked_app_foreground
 from artemis.utils.coordinates import normalize_action_dict
 from artemis.utils.task_tree import format_action_clean
 from third_party.mobile_use.utils.logger import get_logger
@@ -134,11 +135,13 @@ async def _attempt_local_execution(
     success = False
     error_msg = ""
     for attempt in range(max_local_retries):
+        await require_locked_app_foreground(node.ctx)
         try:
             exec_success, exec_error = await node._exec_action(session, action_item)
         except Exception as e:
             exec_success = False
             exec_error = str(e)
+        await require_locked_app_foreground(node.ctx)
 
         # No effect polling: "dispatched" only says the device accepted the
         # command; whether it had the intended effect is the Operator's call.

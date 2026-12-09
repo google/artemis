@@ -72,6 +72,10 @@ class AgentError(ArtemisError):
         super().__init__(message)
 
 
+class AppLockError(AgentError):
+    """A task could not start or continue within its locked app."""
+
+
 class AgentNotInitializedError(AgentError):
     """Exception raised when attempting operations on an uninitialized agent."""
 

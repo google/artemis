@@ -68,6 +68,7 @@ from artemis.graph.state import State
 from artemis.runtime import DeviceExecutionLock
 from artemis.sdk.run_outcome import attach_test_summary, resolve_trace_suffix
 from artemis.sdk.types.agent import AgentConfig
+from artemis.utils.app_launch_utils import require_locked_app_foreground
 from artemis.utils.startup_progress import publish_startup_progress
 from third_party.mobile_use.controllers.platform_specific_commands_controller import (
     get_first_device,
@@ -78,6 +79,7 @@ from third_party.mobile_use.sdk.types.exceptions import (
     AgentNotInitializedError,
     AgentProfileNotFoundError,
     AgentTaskRequestError,
+    AppLockError,
     DeviceNotFoundError,
     ExecutableNotFoundError,
 )
@@ -639,6 +641,7 @@ class AgentBase:
                                     context.data_engine.end_session("failed")
                                 return None
 
+                            await require_locked_app_foreground(context)
                             output = await self._extract_output(
                                 task_name=task_name,
                                 ctx=context,
@@ -865,9 +868,12 @@ class AgentBase:
         else:
             context.execution_setup.app_lock_status = app_lock_status
 
-        if app_lock_status.locked_app_initial_launch_success is False:
-            error = app_lock_status.locked_app_initial_launch_error
-            logger.warning(f"[{task_name}] Failed to launch locked app: {error}")
+        if not app_lock_status.locked_app_initial_launch_success:
+            error = app_lock_status.locked_app_initial_launch_error or "unknown launch error"
+            raise AppLockError(
+                f"Failed to launch locked app {task.request.locked_app_package!r}: {error}"
+            )
+        await require_locked_app_foreground(context)
 
     def _prepare_trace_paths(self, task: Task) -> str:
         """Create the temp (and, when recording, output) trace directories; return the task name."""
