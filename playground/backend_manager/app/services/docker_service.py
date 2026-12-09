@@ -106,6 +106,8 @@ class DockerManagerService:
                 "GOOGLE_API_KEY",
                 "OPENAI_API_KEY",
                 "ANTHROPIC_API_KEY",
+                "ANTHROPIC_AUTH_TOKEN",
+                "ANTHROPIC_BASE_URL",
                 "OPEN_ROUTER_API_KEY",
                 "XAI_API_KEY",
                 "VISION_API_KEY",
