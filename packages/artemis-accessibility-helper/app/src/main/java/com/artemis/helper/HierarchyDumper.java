@@ -482,7 +482,22 @@ public final class HierarchyDumper {
 
                 for (AccessibilityWindowInfo window : sortedWindows) {
                     try {
-                        AccessibilityNodeInfo root = windowRoot(window);
+                        // AccessibilityWindowInfo objects are cached per accessibility
+                        // connection and only refresh on a windows-changed event. A service
+                        // that attaches to an already-running app can therefore keep reading
+                        // the node tree captured at attach time: screenshots move on while the
+                        // hierarchy stays frozen. WindowInfo.getRoot() inherits that staleness,
+                        // so the active window is always re-read through getRootInActiveWindow(),
+                        // which performs a fresh query (see google/artemis#200).
+                        AccessibilityNodeInfo root = null;
+                        if (window.isActive() || window.isFocused()) {
+                            try {
+                                root = service.getRootInActiveWindow();
+                            } catch (Throwable ignored) {}
+                        }
+                        if (root == null) {
+                            root = windowRoot(window);
+                        }
                         if (root != null) {
                             int hash = root.hashCode();
                             if (seenHashes.add(hash)) {
