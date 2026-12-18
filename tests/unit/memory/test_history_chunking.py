@@ -1031,6 +1031,60 @@ def test_capsule_fallback_model_resolution_google_only_and_not_primary():
     assert mgr._resolve_capsule_fallback_model(ctx_with("openai", "gpt-4o-mini")) is None
     # A fallback identical to the primary adds nothing.
     assert mgr._resolve_capsule_fallback_model(ctx_with("google", "gemini-3.7-flash")) is None
+    # When summarizer itself is configured for openai, same-provider fallback applies.
+    openai_ctx = SimpleNamespace(
+        llm_config=SimpleNamespace(
+            summarizer=SimpleNamespace(
+                provider="openai",
+                model="gpt-4o",
+                fallback=SimpleNamespace(provider="openai", model="gpt-4o-mini"),
+            )
+        )
+    )
+    assert mgr._resolve_capsule_fallback_model(openai_ctx) == "gpt-4o-mini"
+
+
+def test_step_capsule_lens_uses_configured_openai_provider_without_google_key(monkeypatch):
+    """StepCapsuleLens primary and fallback LLMs must honor ctx.llm_config's provider."""
+    from artemis.config.llm import LLMConfig, _expand_default_into_nodes
+    from artemis.config.settings import settings
+    from artemis.llm.router import ModelFactory, ModelProvider
+    from artemis.services.llm import RobustChatModelWrapper
+
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(settings, "GOOGLE_API_KEY", None)
+    monkeypatch.setattr(ModelFactory, "_cache", {})
+
+    llm_cfg = LLMConfig.model_validate(
+        _expand_default_into_nodes(
+            {
+                "default": {
+                    "provider": "openai",
+                    "model": "gpt-4o",
+                    "fallback": {"provider": "openai", "model": "gpt-4o-mini"},
+                }
+            }
+        )
+    )
+    ctx = SimpleNamespace(data_engine=None, llm_config=llm_cfg)
+    lens = StepCapsuleLens(
+        model_name="gpt-4o",
+        ctx=ctx,
+        fallback_model_name="gpt-4o-mini",
+    )
+
+    primary = lens._get_llm()
+    fallback = lens._get_fallback_llm()
+    assert isinstance(primary, RobustChatModelWrapper)
+    assert primary.endpoint is not None
+    assert primary.endpoint.provider == ModelProvider.OPENAI
+    assert primary.endpoint.model_name == "gpt-4o"
+
+    assert isinstance(fallback, RobustChatModelWrapper)
+    assert fallback.endpoint is not None
+    assert fallback.endpoint.provider == ModelProvider.OPENAI
+    assert fallback.endpoint.model_name == "gpt-4o-mini"
 
 
 @pytest.mark.asyncio
