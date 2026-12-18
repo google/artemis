@@ -927,3 +927,49 @@ def test_draw_action_overlay_rendering():
         action_args={"target": [100, 100]},
     )
     assert corrupt_result == b"invalid_bytes"
+
+
+def _openai_llm_config():
+    from artemis.config.llm import LLMConfig, _expand_default_into_nodes
+
+    return LLMConfig.model_validate(
+        _expand_default_into_nodes(
+            {
+                "default": {
+                    "provider": "openai",
+                    "model": "gpt-4o",
+                    "fallback": {"provider": "openai", "model": "gpt-4o-mini"},
+                }
+            }
+        )
+    )
+
+
+def test_visual_step_summarizer_uses_configured_openai_provider_without_google_key(monkeypatch):
+    """VisualStepSummarizer must route through get_llm using ctx.llm_config's provider."""
+    from artemis.config.settings import settings
+    from artemis.llm.router import ModelFactory, ModelProvider
+    from artemis.services.llm import RobustChatModelWrapper
+
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(settings, "GOOGLE_API_KEY", None)
+    monkeypatch.setattr(ModelFactory, "_cache", {})
+
+    ctx = Mock(spec=ArtemisContext)
+    ctx.data_engine = None
+    ctx.llm_config = _openai_llm_config()
+
+    summarizer_explicit = VisualStepSummarizer(ctx, model_name="gpt-4o-mini")
+    assert isinstance(summarizer_explicit._llm, RobustChatModelWrapper)
+    assert summarizer_explicit._llm.endpoint is not None
+    assert summarizer_explicit._llm.endpoint.provider == ModelProvider.OPENAI
+    assert summarizer_explicit._llm.endpoint.model_name == "gpt-4o-mini"
+    assert summarizer_explicit._model_name == "gpt-4o-mini"
+
+    summarizer_default = VisualStepSummarizer(ctx)
+    assert isinstance(summarizer_default._llm, RobustChatModelWrapper)
+    assert summarizer_default._llm.endpoint is not None
+    assert summarizer_default._llm.endpoint.provider == ModelProvider.OPENAI
+    assert summarizer_default._llm.endpoint.model_name == "gpt-4o"
+    assert summarizer_default._model_name == "gpt-4o"
