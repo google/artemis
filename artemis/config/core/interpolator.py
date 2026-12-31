@@ -31,6 +31,9 @@ def _resolve_variable(expr: str, workspace_root: Path | None = None) -> str:
     if not rest:
         # Defaults to environment variable lookup
         return os.getenv(namespace, f"${{{expr}}}")
+    if rest.startswith("-") and namespace not in ("env", "path", "platform"):
+        # Bare ${VAR:-default}: environment lookup with a default
+        return os.getenv(namespace, rest[1:])
 
     key, _, default = rest.partition(":-")
 
